@@ -6181,6 +6181,76 @@ g:hover > .tasks-map-dependency-edge-label {
   vertical-align: text-bottom !important;
 }
 
+/* Embedded notes (![[note#section]]): Obsidian sets their text, headings
+   and tables back to the reading size. Keep them at the card's size, with
+   the card's line height and tight spacing. */
+.tasks-map-note-card-body .markdown-embed,
+.tasks-map-note-card-body .markdown-embed-content,
+.tasks-map-note-card-body .markdown-embed .markdown-preview-view,
+.tasks-map-note-card-body .markdown-embed-title,
+.tasks-map-note-card-body .markdown-embed h1,
+.tasks-map-note-card-body .markdown-embed h2,
+.tasks-map-note-card-body .markdown-embed h3,
+.tasks-map-note-card-body .markdown-embed h4,
+.tasks-map-note-card-body .markdown-embed h5,
+.tasks-map-note-card-body .markdown-embed h6,
+.tasks-map-note-card-body table,
+.tasks-map-note-card-body th,
+.tasks-map-note-card-body td {
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own size */
+  font-size: inherit !important;
+}
+
+.tasks-map-note-card-body .markdown-embed * {
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own line height */
+  line-height: var(--tasks-map-note-card-line, 15px) !important;
+}
+
+.tasks-map-note-card-body .markdown-embed {
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own spacing */
+  margin-block: 2px !important;
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own spacing */
+  padding-inline-start: 8px !important;
+}
+
+.tasks-map-note-card-body .markdown-embed-content,
+.tasks-map-note-card-body .markdown-embed .markdown-preview-view {
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own spacing */
+  padding: 0 !important;
+  /* stylelint-disable-next-line declaration-no-important -- the card caps the height */
+  max-height: none !important;
+}
+
+.tasks-map-note-card-body .markdown-embed h1,
+.tasks-map-note-card-body .markdown-embed h2,
+.tasks-map-note-card-body .markdown-embed h3,
+.tasks-map-note-card-body .markdown-embed h4,
+.tasks-map-note-card-body .markdown-embed h5,
+.tasks-map-note-card-body .markdown-embed h6 {
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own spacing */
+  margin: 4px 0 0 !important;
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own spacing */
+  padding: 0 !important;
+  /* stylelint-disable-next-line declaration-no-important -- no heading rules in a card */
+  border: 0 !important;
+}
+
+.tasks-map-note-card-body .markdown-embed p {
+  /* stylelint-disable-next-line declaration-no-important -- embeds set their own spacing */
+  margin: 0 !important;
+}
+
+.tasks-map-note-card-body table {
+  /* stylelint-disable-next-line declaration-no-important -- tables set their own spacing */
+  margin: 4px 0 !important;
+}
+
+.tasks-map-note-card-body th,
+.tasks-map-note-card-body td {
+  /* stylelint-disable-next-line declaration-no-important -- tables set their own spacing */
+  padding: 2px 6px !important;
+}
+
 /* List items: Obsidian pads every item (and sizes checkboxes for body
    text), which makes each item taller than its lines. */
 .tasks-map-note-card-body li,

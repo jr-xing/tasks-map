@@ -15,10 +15,6 @@ interface NoteCardBodyProps {
   sourcePath: string;
 }
 
-/** Re-measure this long after rendering: widgets fill in late. */
-const MEASURE_SOON = 300;
-const MEASURE_LATE = 1200;
-
 /** A section's raw note text, rendered, faded out where it is cut off. */
 function NoteCardBody({ section, sourcePath }: NoteCardBodyProps) {
   const app = useApp();
@@ -67,6 +63,16 @@ function NoteCardBody({ section, sourcePath }: NoteCardBodyProps) {
     const component = new Component();
     component.load();
     let active = true;
+    // Embeds, task widgets and images fill in after rendering: re-measure
+    // whenever any block of the text changes size, or a block is added.
+    const resized = new ResizeObserver(() => updateFade());
+    const watchBlocks = () => {
+      for (const block of Array.from(el.children)) resized.observe(block);
+    };
+    const added = new MutationObserver(() => {
+      watchBlocks();
+      updateFade();
+    });
     const render = async () => {
       await MarkdownRenderer.render(app, markdown, el, sourcePath, component);
       if (!active) return;
@@ -76,15 +82,15 @@ function NoteCardBody({ section, sourcePath }: NoteCardBodyProps) {
           box.disabled = true;
         }
       );
+      watchBlocks();
+      added.observe(el, { childList: true });
       updateFade();
     };
     void render();
-    const soon = window.setTimeout(updateFade, MEASURE_SOON);
-    const late = window.setTimeout(updateFade, MEASURE_LATE);
     return () => {
       active = false;
-      window.clearTimeout(soon);
-      window.clearTimeout(late);
+      resized.disconnect();
+      added.disconnect();
       component.unload();
     };
   }, [app, markdown, sourcePath, updateFade]);
