@@ -70,6 +70,9 @@ interface ControlsPanelProps {
   onFoldToBranches?: () => void;
   /** Unfold every folded card; omitted when nothing is folded. */
   onUnfoldAll?: () => void;
+  /** Roadmap and log cards under tasks in focus views. */
+  showNoteCards?: boolean;
+  onShowNoteCardsChange?: (_value: boolean) => void;
 }
 
 export default function ControlsPanel({
@@ -91,6 +94,8 @@ export default function ControlsPanel({
   onGroupArrangementChange,
   onFoldToBranches,
   onUnfoldAll,
+  showNoteCards,
+  onShowNoteCardsChange,
 }: ControlsPanelProps) {
   const [isMinimized, setIsMinimized] = useState(false);
 
@@ -225,6 +230,25 @@ export default function ControlsPanel({
                 </span>
               </label>
             </div>
+
+            {onShowNoteCardsChange && (
+              <div className="tasks-map-filter-item">
+                <label
+                  className="tasks-map-gui-overlay-checkbox-label"
+                  title={t("note_cards.toggle_desc")}
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!showNoteCards}
+                    onChange={(e) => onShowNoteCardsChange(e.target.checked)}
+                    className="tasks-map-gui-overlay-checkbox-input"
+                  />
+                  <span className="tasks-map-gui-overlay-checkbox-text">
+                    {t("note_cards.toggle_long")}
+                  </span>
+                </label>
+              </div>
+            )}
           </div>
 
           {(onFoldToBranches || onUnfoldAll) && (

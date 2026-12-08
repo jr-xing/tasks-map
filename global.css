@@ -1510,6 +1510,17 @@ If your plugin does not need CSS, delete this file.
   flex-shrink: 0;
 }
 
+.tasks-map-project-overview button.tasks-map-project-overview__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tasks-map-project-overview button.tasks-map-project-overview__toggle--active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
 .tasks-map-focus-suggestion__indent {
   padding-left: 14px;
 }
@@ -5907,4 +5918,170 @@ g:hover > .tasks-map-dependency-edge-label {
   color: var(--text-accent);
   font-size: var(--font-ui-smaller);
   cursor: pointer;
+}
+
+/* Note cards: in focus views, an open task note's roadmap and latest log
+   entry sit in a small, quiet card under its task card (beside it where
+   edges leave from the bottom). Sizes come from planNoteCard
+   (src/lib/note-cards.ts): the frame, label and line heights here must
+   match its constants, so the layout keeps exactly the room they take. */
+.tasks-map-note-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px; /* NOTE_CARD_GAP */
+}
+
+.tasks-map-note-frame--right {
+  flex-direction: row;
+}
+
+.tasks-map-note-frame--below > .tasks-map-note-card {
+  margin-left: 14px; /* NOTE_CARD_INDENT */
+}
+
+.tasks-map-note-card {
+  --checkbox-size: 11px;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--tasks-map-note-card-width, 220px);
+  height: var(--tasks-map-note-card-height, 60px);
+  padding: 7px 9px; /* NOTE_CARD_FRAME_Y / NOTE_CARD_FRAME_X with border */
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+  border-radius: 8px;
+  background: color-mix(
+    in srgb,
+    var(--background-secondary) 85%,
+    var(--background-primary)
+  );
+  box-shadow: 0 1px 2px rgba(var(--tasks-map-color-black-rgb), 0.04);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 15px; /* NOTE_CARD_LINE_HEIGHT */
+  cursor: pointer;
+  user-select: text;
+}
+
+.tasks-map-note-card:hover {
+  border-color: color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+}
+
+.tasks-map-note-card-section + .tasks-map-note-card-section {
+  /* NOTE_CARD_SECTION_GAP: 4 + 1 + 3 */
+  margin-top: 4px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--background-modifier-border);
+}
+
+.tasks-map-note-card-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 15px;
+  margin-bottom: 2px; /* NOTE_CARD_LABEL_HEIGHT = 15 + 2 */
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.tasks-map-note-card-section--roadmap > .tasks-map-note-card-label {
+  text-transform: uppercase;
+}
+
+.tasks-map-note-card-date {
+  color: var(--text-accent);
+}
+
+.tasks-map-note-card-age {
+  font-weight: 400;
+}
+
+.tasks-map-note-card-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+}
+
+.tasks-map-note-card-body {
+  max-height: var(--tasks-map-note-card-body, 90px);
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.tasks-map-note-card-body--clipped {
+  mask-image: linear-gradient(to bottom, black calc(100% - 15px), transparent);
+}
+
+.tasks-map-note-card-body * {
+  line-height: 15px;
+}
+
+.tasks-map-note-card-body > *,
+.tasks-map-note-card-body p,
+.tasks-map-note-card-body ul,
+.tasks-map-note-card-body ol,
+.tasks-map-note-card-body li,
+.tasks-map-note-card-body h1,
+.tasks-map-note-card-body h2,
+.tasks-map-note-card-body h3,
+.tasks-map-note-card-body h4,
+.tasks-map-note-card-body h5,
+.tasks-map-note-card-body h6,
+.tasks-map-note-card-body blockquote,
+.tasks-map-note-card-body pre {
+  margin: 0;
+}
+
+.tasks-map-note-card-body > * + * {
+  margin-top: 4px;
+}
+
+.tasks-map-note-card-body h1,
+.tasks-map-note-card-body h2,
+.tasks-map-note-card-body h3,
+.tasks-map-note-card-body h4,
+.tasks-map-note-card-body h5,
+.tasks-map-note-card-body h6 {
+  color: var(--text-normal);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.tasks-map-note-card-body ul,
+.tasks-map-note-card-body ol {
+  padding-inline-start: 16px;
+}
+
+.tasks-map-note-card-body code,
+.tasks-map-note-card-body pre {
+  font-size: 10px;
+}
+
+.tasks-map-note-card-body img {
+  max-height: 60px;
+}
+
+/* TaskNotes draws task links as inline widgets whose menu button and status
+   dot are taller than a line; in a note card they must stay one line tall
+   so the text keeps the height the layout kept for it. TaskNotes sets these
+   with !important. */
+.tasks-map-note-card-body .task-card__context-menu {
+  /* stylelint-disable-next-line declaration-no-important -- TaskNotes uses !important */
+  display: none !important;
+}
+
+.tasks-map-note-card-body .task-card__inline-controls {
+  overflow: hidden;
+  /* stylelint-disable-next-line declaration-no-important -- TaskNotes uses !important */
+  height: 13px !important;
+  /* stylelint-disable-next-line declaration-no-important -- TaskNotes uses !important */
+  vertical-align: text-bottom !important;
 }

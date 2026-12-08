@@ -13,7 +13,7 @@ import {
   getPriorityByValue,
   TASKS_PLUGIN_PRIORITY_OPTIONS,
 } from "src/lib/priority-config";
-import { getMinimalNodeDimensions } from "src/lib/layout/dimensions";
+import { getMinimalCardDimensions } from "src/lib/layout/dimensions";
 import {
   formatShortDate,
   getDueState,
@@ -285,7 +285,7 @@ export function MinimalTaskCard({
   const level = data.level ?? "task";
   const variant = level === "task" ? "row" : "card";
   const isVertical = data.layoutDirection === "Vertical";
-  const dimensions = getMinimalNodeDimensions(data);
+  const dimensions = getMinimalCardDimensions(data);
   const statusColor = getStatusById(status, statuses).color;
   const priorityColor = getPriorityByValue(
     priority,

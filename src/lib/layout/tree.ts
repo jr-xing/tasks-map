@@ -246,6 +246,11 @@ export function layoutTree({
     if (index > 0) cursor += parentId === null ? TREE_BLOCK_GAP : rowGap;
     const dims = dimensions.get(id) ?? { width: 250, height: 76 };
     const size = vertical ? dims.height : dims.width;
+    // A note card under the task card makes the row taller; the dot stays
+    // on the task card.
+    const cardSize = vertical
+      ? (dims.card?.height ?? dims.height)
+      : (dims.card?.width ?? dims.width);
     rows.push({
       id,
       index,
@@ -256,7 +261,9 @@ export function layoutTree({
       size,
       anchor:
         cursor +
-        (vertical ? Math.min(size / 2, TREE_ANCHOR_MAX_OFFSET) : size / 2),
+        (vertical
+          ? Math.min(cardSize / 2, TREE_ANCHOR_MAX_OFFSET)
+          : cardSize / 2),
     });
     cursor += size;
   });

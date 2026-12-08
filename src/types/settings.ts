@@ -139,6 +139,9 @@ export interface TasksMapSettings {
   catchUpWidth: CatchUpWidth;
   // Zoom of the catch-up tab's cards (1 = 100%); Ctrl+scroll or the slider.
   catchUpZoom: number;
+  // In focus views, show each open task note's roadmap and latest log
+  // entry in a small card under its task card.
+  showNoteCards: boolean;
   // Draw each task group as a labelled zone when a map shows two or more.
   showTaskGroups: boolean;
   taskGroupArrangement: TaskGroupArrangement;
@@ -247,6 +250,7 @@ export const DEFAULT_SETTINGS: TasksMapSettings = {
   noteContextStyle: "map",
   catchUpWidth: "normal",
   catchUpZoom: 1,
+  showNoteCards: false,
   showTaskGroups: true,
   taskGroupArrangement: "rows",
   taskGroupOrder: [],

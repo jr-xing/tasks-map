@@ -658,5 +658,13 @@
     "zoom": "Zoom",
     "zoom_hint": "Ctrl+scrollen (of knijpen) boven de kaarten om te zoomen",
     "zoom_reset": "Terug naar 100%"
+  },
+  "note_cards": {
+    "toggle": "Roadmap & log",
+    "toggle_long": "Roadmap- en logkaarten in focusweergaven",
+    "toggle_desc": "Toon in focusweergaven de roadmap en de laatste logregel van elke open taaknotitie onder de kaart",
+    "open_catch_up": "Bijpraten openen voor deze taak",
+    "settings_name": "Roadmap- en logkaarten in focusweergaven",
+    "settings_desc": "Toon de roadmap en de laatste logregel van elke open taaknotitie onder de kaart wanneer de kaart op een taak of project is gefocust. De volledige kaart toont ze nooit."
   }
 }

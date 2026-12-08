@@ -21,6 +21,7 @@ import { NoteTask } from "src/types/note-task";
 import { TaskDetails } from "./task-details";
 import { ExpandButton } from "./expand-button";
 import { FocusButtons } from "./focus-buttons";
+import { NoteCardFrame } from "./note-card";
 import { LinkButton } from "./link-button";
 import { StarButton } from "./star-button";
 import TaskMenu from "./task-menu";
@@ -744,32 +745,117 @@ export default function TaskNode({ data, selected }: NodeProps<TaskNodeData>) {
 
   if (isMinimal) {
     return (
-      <MinimalTaskCard
-        data={data}
-        selected={selected}
-        revealed={minimalRevealed}
-        status={status}
-        priority={priority}
-        starred={starred}
-        summaryRef={summaryRef}
-        statusToggle={statusToggle}
-        toolbar={
-          <>
-            {showPriorities && (
-              <TaskPriorityToggle
-                priority={priority}
+      <NoteCardFrame taskId={task.id} noteCard={data.noteCard}>
+        <MinimalTaskCard
+          data={data}
+          selected={selected}
+          revealed={minimalRevealed}
+          status={status}
+          priority={priority}
+          starred={starred}
+          summaryRef={summaryRef}
+          statusToggle={statusToggle}
+          toolbar={
+            <>
+              {showPriorities && (
+                <TaskPriorityToggle
+                  priority={priority}
+                  task={task}
+                  priorityOptions={priorityOptions}
+                  onPriorityChange={handlePriorityChange}
+                  trackVaultWrite={trackVaultWrite}
+                />
+              )}
+              {headerButtons}
+            </>
+          }
+          details={
+            <>
+              {showTags && tagList}
+              {task instanceof NoteTask && (
+                <QuickUpdate
+                  task={task}
+                  propertyName={quickCommentsPropertyName}
+                  onChanged={onQuickCommentsChanged}
+                  trackVaultWrite={trackVaultWrite}
+                />
+              )}
+              <TaskAttachments
                 task={task}
-                priorityOptions={priorityOptions}
-                onPriorityChange={handlePriorityChange}
-                trackVaultWrite={trackVaultWrite}
+                visibleAttachmentKinds={visibleAttachmentKinds}
+              />
+              {projectDots}
+            </>
+          }
+          onMouseEnter={handleNodeMouseEnter}
+          onMouseLeave={handleNodeMouseLeave}
+          onFocus={handleMinimalFocus}
+          onBlur={handleMinimalBlur}
+        />
+      </NoteCardFrame>
+    );
+  }
+
+  return (
+    <NoteCardFrame taskId={task.id} noteCard={data.noteCard}>
+      <div
+        className={[
+          "tasks-map-task-node-shell",
+          `tasks-map-task-node-shell--${nodeDensity}`,
+          compactRevealed && "tasks-map-task-node-shell--revealed",
+          selected && "tasks-map-task-node-shell--selected",
+          level && `tasks-map-task-node-shell--level-${level}`,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        onMouseEnter={handleNodeMouseEnter}
+        onMouseLeave={handleNodeMouseLeave}
+      >
+        <div ref={compactCardRef} className="tasks-map-task-node-card">
+          <TaskBackground
+            status={status}
+            priority={showPriorities ? priority : ""}
+            priorityAccentPosition={priorityAccentPosition}
+            priorityOptions={
+              task.type === "dataview" ? undefined : priorityOptions
+            }
+            starred={starred}
+            expanded={expanded}
+            debugVisualization={debugVisualization}
+            selected={selected}
+          >
+            <Handle type="target" position={targetPosition} />
+            <Handle type="source" position={sourcePosition} />
+            <div
+              className="tasks-map-task-node-header"
+              onDoubleClick={handleHeaderDoubleClick}
+            >
+              {statusToggle}
+              {showPriorities && (
+                <TaskPriorityToggle
+                  priority={priority}
+                  task={task}
+                  priorityOptions={priorityOptions}
+                  onPriorityChange={handlePriorityChange}
+                  trackVaultWrite={trackVaultWrite}
+                />
+              )}
+              <div className="tasks-map-task-node-header-spacer" />
+              {headerButtons}
+            </div>
+
+            <div className="tasks-map-task-node-content">
+              <span ref={summaryRef} className="tasks-map-task-node-summary" />
+            </div>
+
+            {level && level !== "task" && branchSummary && (
+              <BranchSummaryView
+                level={level}
+                summary={branchSummary}
+                onOpenTask={onEditTask}
               />
             )}
-            {headerButtons}
-          </>
-        }
-        details={
-          <>
-            {showTags && tagList}
+
             {task instanceof NoteTask && (
               <QuickUpdate
                 task={task}
@@ -778,152 +864,71 @@ export default function TaskNode({ data, selected }: NodeProps<TaskNodeData>) {
                 trackVaultWrite={trackVaultWrite}
               />
             )}
-            <TaskAttachments
-              task={task}
-              visibleAttachmentKinds={visibleAttachmentKinds}
-            />
-            {projectDots}
-          </>
-        }
-        onMouseEnter={handleNodeMouseEnter}
-        onMouseLeave={handleNodeMouseLeave}
-        onFocus={handleMinimalFocus}
-        onBlur={handleMinimalBlur}
-      />
-    );
-  }
 
-  return (
-    <div
-      className={[
-        "tasks-map-task-node-shell",
-        `tasks-map-task-node-shell--${nodeDensity}`,
-        compactRevealed && "tasks-map-task-node-shell--revealed",
-        selected && "tasks-map-task-node-shell--selected",
-        level && `tasks-map-task-node-shell--level-${level}`,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      onMouseEnter={handleNodeMouseEnter}
-      onMouseLeave={handleNodeMouseLeave}
-    >
-      <div ref={compactCardRef} className="tasks-map-task-node-card">
-        <TaskBackground
-          status={status}
-          priority={showPriorities ? priority : ""}
-          priorityAccentPosition={priorityAccentPosition}
-          priorityOptions={
-            task.type === "dataview" ? undefined : priorityOptions
-          }
-          starred={starred}
-          expanded={expanded}
-          debugVisualization={debugVisualization}
-          selected={selected}
-        >
-          <Handle type="target" position={targetPosition} />
-          <Handle type="source" position={sourcePosition} />
-          <div
-            className="tasks-map-task-node-header"
-            onDoubleClick={handleHeaderDoubleClick}
-          >
-            {statusToggle}
-            {showPriorities && (
-              <TaskPriorityToggle
-                priority={priority}
-                task={task}
-                priorityOptions={priorityOptions}
-                onPriorityChange={handlePriorityChange}
-                trackVaultWrite={trackVaultWrite}
+            {showTags && (
+              <div className="tasks-map-task-node-footer">{tagList}</div>
+            )}
+
+            {debugVisualization && (
+              <ExpandButton
+                expanded={expanded}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExpanded((v) => !v);
+                }}
               />
             )}
-            <div className="tasks-map-task-node-header-spacer" />
-            {headerButtons}
-          </div>
 
-          <div className="tasks-map-task-node-content">
-            <span ref={summaryRef} className="tasks-map-task-node-summary" />
-          </div>
-
-          {level && level !== "task" && branchSummary && (
-            <BranchSummaryView
-              level={level}
-              summary={branchSummary}
-              onOpenTask={onEditTask}
-            />
-          )}
-
-          {task instanceof NoteTask && (
-            <QuickUpdate
-              task={task}
-              propertyName={quickCommentsPropertyName}
-              onChanged={onQuickCommentsChanged}
-              trackVaultWrite={trackVaultWrite}
-            />
-          )}
-
-          {showTags && (
-            <div className="tasks-map-task-node-footer">{tagList}</div>
-          )}
-
-          {debugVisualization && (
-            <ExpandButton
-              expanded={expanded}
-              onClick={(e) => {
-                e.stopPropagation();
-                setExpanded((v) => !v);
-              }}
-            />
-          )}
-
-          {debugVisualization && expanded && (
-            <TaskDetails task={task} status={status} />
-          )}
-
-          {projectDots}
-        </TaskBackground>
-        {hasVisibleChildren && (
-          <button
-            type="button"
-            className={[
-              "tasks-map-task-node-fold-button",
-              `tasks-map-task-node-fold-button--${
-                isVertical ? "vertical" : "horizontal"
-              }`,
-              "nodrag nopan",
-            ].join(" ")}
-            title={t(
-              childrenCollapsed
-                ? "task_node.expand_children_count"
-                : "task_node.collapse_children",
-              { count: foldedChildrenCount }
+            {debugVisualization && expanded && (
+              <TaskDetails task={task} status={status} />
             )}
-            aria-label={t(
-              childrenCollapsed
-                ? "task_node.expand_children_count"
-                : "task_node.collapse_children",
-              { count: foldedChildrenCount }
-            )}
-            aria-expanded={!childrenCollapsed}
-            onClick={handleToggleChildren}
-            onDoubleClick={handleHeaderDoubleClick}
-          >
-            {childrenCollapsed ? (
-              <ChevronRight size={14} />
-            ) : (
-              <ChevronDown size={14} />
-            )}
-            {childrenCollapsed && (
-              <span className="tasks-map-task-node-fold-count">
-                {foldedChildrenCount}
-              </span>
-            )}
-          </button>
-        )}
+
+            {projectDots}
+          </TaskBackground>
+          {hasVisibleChildren && (
+            <button
+              type="button"
+              className={[
+                "tasks-map-task-node-fold-button",
+                `tasks-map-task-node-fold-button--${
+                  isVertical ? "vertical" : "horizontal"
+                }`,
+                "nodrag nopan",
+              ].join(" ")}
+              title={t(
+                childrenCollapsed
+                  ? "task_node.expand_children_count"
+                  : "task_node.collapse_children",
+                { count: foldedChildrenCount }
+              )}
+              aria-label={t(
+                childrenCollapsed
+                  ? "task_node.expand_children_count"
+                  : "task_node.collapse_children",
+                { count: foldedChildrenCount }
+              )}
+              aria-expanded={!childrenCollapsed}
+              onClick={handleToggleChildren}
+              onDoubleClick={handleHeaderDoubleClick}
+            >
+              {childrenCollapsed ? (
+                <ChevronRight size={14} />
+              ) : (
+                <ChevronDown size={14} />
+              )}
+              {childrenCollapsed && (
+                <span className="tasks-map-task-node-fold-count">
+                  {foldedChildrenCount}
+                </span>
+              )}
+            </button>
+          )}
+        </div>
+        <TaskAttachments
+          task={task}
+          visibleAttachmentKinds={visibleAttachmentKinds}
+        />
       </div>
-      <TaskAttachments
-        task={task}
-        visibleAttachmentKinds={visibleAttachmentKinds}
-      />
-    </div>
+    </NoteCardFrame>
   );
 }

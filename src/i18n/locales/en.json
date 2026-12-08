@@ -658,5 +658,13 @@
     "zoom": "Zoom",
     "zoom_hint": "Ctrl+scroll (or pinch) over the cards to zoom",
     "zoom_reset": "Reset to 100%"
+  },
+  "note_cards": {
+    "toggle": "Roadmap & log",
+    "toggle_long": "Roadmap & log cards in focus views",
+    "toggle_desc": "In focus views, show each open task note's roadmap and latest log entry under its card",
+    "open_catch_up": "Open catch-up for this task",
+    "settings_name": "Roadmap & log cards in focus views",
+    "settings_desc": "Show each open task note's roadmap and latest log entry under its card when the map is focused on a task or project. The full map never shows them."
   }
 }

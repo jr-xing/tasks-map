@@ -3,6 +3,7 @@ import { BaseTask, TaskAttachmentKind } from "src/types/base-task";
 import type { TaskNodeData } from "src/types/task";
 import type { BranchSummary, TaskLevel } from "src/lib/branch-model";
 import { getMinimalNodeTitle, hasOpenWork } from "src/lib/minimal-card";
+import { withNoteCardSpace } from "src/lib/note-cards";
 import {
   DEFAULT_VISIBLE_ATTACHMENT_KINDS,
   NodeDensity,
@@ -48,6 +49,8 @@ export function getNodeExtraHeight(
 export interface NodeDimensions {
   width: number;
   height: number;
+  /** The task card's own size, when the node also holds a note card. */
+  card?: { width: number; height: number };
 }
 
 /* Minimal cards: fixed sizes the card also applies to itself, so the layout
@@ -65,9 +68,18 @@ const MINIMAL_CARD_COUNTS_LINE = 20;
 const MINIMAL_CARD_DUE_LINE = 20;
 const MINIMAL_CARD_NEXT_LINE = 26;
 
-/** Size of a minimal card: a summary card for branches, a row for tasks. */
+type MinimalNodeData = Pick<TaskNodeData, "task" | "level" | "branchSummary">;
+
+/** Layout size of a minimal card, with room for its note card if any. */
 export function getMinimalNodeDimensions(
-  data: Pick<TaskNodeData, "task" | "level" | "branchSummary">
+  data: MinimalNodeData & Pick<Partial<TaskNodeData>, "noteCard">
+): NodeDimensions {
+  return withNoteCardSpace(getMinimalCardDimensions(data), data.noteCard);
+}
+
+/** Size of a minimal card: a summary card for branches, a row for tasks. */
+export function getMinimalCardDimensions(
+  data: MinimalNodeData
 ): NodeDimensions {
   const title = getMinimalNodeTitle(data.task);
   const level = data.level ?? "task";
@@ -107,14 +119,18 @@ export function estimateTaskNodeDimensions(
       task,
       level: data.level,
       branchSummary: data.branchSummary,
+      noteCard: data.noteCard,
     });
   }
-  return estimateNodeDimensions(
-    task,
-    showTags,
-    visibleAttachmentKinds,
-    nodeDensity,
-    getNodeExtraHeight(data)
+  return withNoteCardSpace(
+    estimateNodeDimensions(
+      task,
+      showTags,
+      visibleAttachmentKinds,
+      nodeDensity,
+      getNodeExtraHeight(data)
+    ),
+    data.noteCard
   );
 }
 

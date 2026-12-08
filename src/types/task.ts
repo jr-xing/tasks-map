@@ -1,5 +1,6 @@
 import { Node, Edge } from "reactflow";
 import type { BranchSummary, TaskLevel } from "../lib/branch-model";
+import type { NoteCardData } from "../lib/note-cards";
 import { BaseTask } from "./base-task";
 import type { TaskAttachment, TaskAttachmentKind } from "./base-task";
 import { TagColorPalette } from "../lib/tag-color-manager";
@@ -62,6 +63,8 @@ export interface TaskNodeData {
   branchSummary?: BranchSummary;
   /** This task is the next step its branch names. */
   isNextStep?: boolean;
+  /** Roadmap and latest log entry shown with the card in focus views. */
+  noteCard?: NoteCardData;
 }
 
 export interface TaskNodeFoldingOptions {

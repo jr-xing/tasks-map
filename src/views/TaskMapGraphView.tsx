@@ -15,8 +15,9 @@ import ReactFlow, {
   type SelectionDragHandler,
 } from "reactflow";
 import { Notice } from "obsidian";
-import { Plus } from "lucide-react";
+import { History, Plus } from "lucide-react";
 import { useApp } from "src/hooks/hooks";
+import { useNoteSections } from "src/hooks/use-note-sections";
 import {
   addLinkSignsBetweenTasks,
   createDependencyEdges,
@@ -44,7 +45,7 @@ import { NoteTask } from "src/types/note-task";
 import GuiOverlay from "src/components/gui-overlay";
 import FilterPresetsPanel from "src/components/filter-presets-panel";
 import StatusCountsOverlay from "src/components/status-counts-overlay";
-import TaskNode from "src/components/task-node";
+import TaskNode, { NODEWIDTH } from "src/components/task-node";
 import ProjectGroupNode from "src/components/project-group-node";
 import TreeGutterNode from "src/components/tree-gutter-node";
 import TaskClusterNode, {
@@ -145,6 +146,8 @@ import {
   type LayoutSnapshot,
   type LayoutViewport,
 } from "src/lib/layout";
+import { getMinimalCardDimensions } from "src/lib/layout/dimensions";
+import { attachNoteCards, canShowNoteCard } from "src/lib/note-cards";
 import {
   GraphViewportSync,
   readGraphViewport,
@@ -1276,6 +1279,32 @@ export default function TaskMapGraphView({
     [collapsedTaskIds, filteredGraphNodeIds, graphTasks]
   );
 
+  // Note cards (roadmap + latest log entry) only show in focus views: the
+  // full map has too many tasks for them.
+  const isFocusView =
+    returnState !== null || filterState.selectedRootTask !== null;
+  const showNoteCards = settings.showNoteCards && isFocusView;
+  const noteCardPaths = useMemo(
+    () =>
+      showNoteCards
+        ? graphTasks
+            .filter(
+              (task) =>
+                foldedGraphVisibility.visibleNodeIds.has(task.id) &&
+                canShowNoteCard(task, settings.taskStatuses)
+            )
+            .map((task) => task.link)
+        : [],
+    [showNoteCards, graphTasks, foldedGraphVisibility, settings.taskStatuses]
+  );
+  const noteSections = useNoteSections(app, noteCardPaths);
+  const handleShowNoteCardsChange = useCallback(
+    (value: boolean) => {
+      void plugin.updateSettings({ showNoteCards: value });
+    },
+    [plugin]
+  );
+
   useEffect(() => {
     onVisibilityContextChange?.({
       tasks,
@@ -1495,6 +1524,20 @@ export default function TaskMapGraphView({
       },
       branchModel
     );
+    if (showNoteCards) {
+      newNodes = attachNoteCards(newNodes, {
+        sectionsByPath: noteSections,
+        // Tree rows draw no edges; the gutter shows the relations.
+        edgesFromBottom:
+          settings.layoutMode !== "tree" &&
+          settings.layoutDirection === "Vertical",
+        statuses: settings.taskStatuses,
+        cardWidth: (data) =>
+          settings.nodeDensity === "minimal"
+            ? getMinimalCardDimensions(data).width
+            : NODEWIDTH,
+      });
+    }
     let newEdges = createEdgesFromTasks(
       graphTasks,
       settings.layoutDirection,
@@ -1724,6 +1767,8 @@ export default function TaskMapGraphView({
     handleToggleCluster,
     scheduleFitView,
     cancelFoldAnimation,
+    showNoteCards,
+    noteSections,
   ]);
 
   const applyViewportPacking = useCallback(
@@ -2940,6 +2985,24 @@ export default function TaskMapGraphView({
                         })
                       : t("project_overview.return_available")}
                 </span>
+                <button
+                  type="button"
+                  className={[
+                    "tasks-map-project-overview__toggle",
+                    settings.showNoteCards &&
+                      "tasks-map-project-overview__toggle--active",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  aria-pressed={settings.showNoteCards}
+                  title={t("note_cards.toggle_desc")}
+                  onClick={() =>
+                    handleShowNoteCardsChange(!settings.showNoteCards)
+                  }
+                >
+                  <History size={14} />
+                  {t("note_cards.toggle")}
+                </button>
                 <button type="button" onClick={restoreTaskView}>
                   {t("project_overview.back")}
                 </button>
@@ -3036,6 +3099,8 @@ export default function TaskMapGraphView({
                             ? handleUnfoldAll
                             : undefined
                         }
+                        showNoteCards={settings.showNoteCards}
+                        onShowNoteCardsChange={handleShowNoteCardsChange}
                       />
                     )}
                     {openPanel === "unlinked" && (

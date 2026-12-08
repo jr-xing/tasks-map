@@ -762,6 +762,17 @@ export class TasksMapSettingTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
+      .setName(t("note_cards.settings_name"))
+      .setDesc(t("note_cards.settings_desc"))
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.showNoteCards)
+          .onChange(async (value) => {
+            await this.plugin.updateSettings({ showNoteCards: value });
+          })
+      );
+
+    new Setting(containerEl)
       .setHeading()
       .setName(t("settings.attachment_types"));
 
