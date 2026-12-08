@@ -147,7 +147,12 @@ export default class TasksMapPlugin extends Plugin {
 
     // Initialize i18n with saved language
     await initI18n(this.settings.language);
-    await this.refreshTaskNotesTypeSchema({ notify: false });
+    // Reading the schema file is disk I/O; keep it off the startup path.
+    // Until it loads, priorities fall back to the ones in settings, and
+    // `notify` refreshes open views once it arrives.
+    this.app.workspace.onLayoutReady(() => {
+      void this.refreshTaskNotesTypeSchema({ notify: true });
+    });
     this.registerTaskNotesTypeSchemaEvents();
 
     this.registerHoverLinkSource(this.manifest.id, {
