@@ -408,6 +408,11 @@ export default class TasksMapPlugin extends Plugin {
       this.settings.taskNotesTypeSchemaPath,
       priorityValues
     );
+    if (result.kind === "read-only") {
+      new Notice(t("settings.tasknotes_schema_read_only"));
+      await this.refreshTaskNotesTypeSchema({ notify: true });
+      return false;
+    }
     if (result.kind !== "written") {
       this.taskNotesTypeSchemaState = {
         kind: result.kind === "error" ? "write-error" : result.kind,

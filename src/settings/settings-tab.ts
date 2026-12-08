@@ -384,6 +384,14 @@ export class TasksMapSettingTab extends PluginSettingTab {
       { kind: "loaded" }
     >
   ): void {
+    if (!schemaState.editable) {
+      this.renderReadOnlySchemaPriorities(
+        containerEl,
+        schemaState.priorityValues
+      );
+      return;
+    }
+
     const draftValues = this.getPrioritySchemaDraft(
       schemaState.path,
       schemaState.priorityValues
@@ -492,6 +500,34 @@ export class TasksMapSettingTab extends PluginSettingTab {
             this.display();
           })
       );
+  }
+
+  private renderReadOnlySchemaPriorities(
+    containerEl: HTMLElement,
+    values: string[]
+  ): void {
+    const note = containerEl.createDiv({ cls: "tasks-map-preview-desc" });
+    note.textContent = t("settings.tasknotes_schema_read_only");
+
+    const priorities = taskPrioritiesFromSchemaValues(
+      values,
+      getTaskNotesConfig(this.app).priorities,
+      this.plugin.settings.taskPriorityColorOverrides
+    );
+    priorities.forEach((priority) => {
+      new Setting(containerEl)
+        .setName(priority.label || t("settings.priority_unnamed"))
+        .setDesc(priority.value)
+        .addColorPicker((picker) =>
+          picker.setValue(priority.color).onChange(async (value) => {
+            this.plugin.settings.taskPriorityColorOverrides = {
+              ...this.plugin.settings.taskPriorityColorOverrides,
+              [priority.value]: value,
+            };
+            await this.plugin.saveSettings();
+          })
+        );
+    });
   }
 
   private renderFallbackTaskPriorities(containerEl: HTMLElement): void {

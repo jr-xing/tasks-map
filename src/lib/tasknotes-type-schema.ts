@@ -11,6 +11,11 @@ export type TaskNotesTypeSchemaReadResult =
       path: string;
       priorityValues: string[];
       defaultPriority: string;
+      /**
+       * False for TaskNotes 5 (mdbase v0.3) type files. TaskNotes generates
+       * those from its own settings, so priorities are changed there.
+       */
+      editable: boolean;
     }
   | { kind: "missing"; path: string; message: string }
   | { kind: "invalid"; path: string; message: string };
@@ -19,7 +24,12 @@ export type TaskNotesTypeSchemaWriteResult =
   | { kind: "written"; path: string; priorityValues: string[] }
   | { kind: "missing"; path: string; message: string }
   | { kind: "invalid"; path: string; message: string }
+  | { kind: "read-only"; path: string; message: string }
   | { kind: "error"; path: string; message: string };
+
+const TASKNOTES_TASK_CONTRACT = "tasknotes.task";
+const READ_ONLY_MESSAGE =
+  "TaskNotes manages this task type file; change priorities in the TaskNotes settings.";
 
 interface FrontmatterParts {
   yamlText: string;
@@ -50,9 +60,7 @@ function splitFrontmatter(content: string): FrontmatterParts | null {
   };
 }
 
-function parseSchemaYaml(
-  yamlText: string
-): Record<string, unknown> | null {
+function parseSchemaYaml(yamlText: string): Record<string, unknown> | null {
   try {
     const parsed = yaml.parse(yamlText);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -85,6 +93,86 @@ function stringArray(value: unknown): string[] | null {
   return values;
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
+
+function isMdbaseTypeDocument(data: Record<string, unknown>): boolean {
+  return data.kind === "mdbase.type";
+}
+
+function tasknotesContractImplementation(
+  data: Record<string, unknown>
+): Record<string, unknown> | null {
+  if (!Array.isArray(data.implements)) return null;
+  for (const entry of data.implements) {
+    const implementation = asRecord(entry);
+    if (implementation?.contract === TASKNOTES_TASK_CONTRACT) {
+      return implementation;
+    }
+  }
+  return null;
+}
+
+/**
+ * Enum values of a JSON Schema property, either `{ enum }` directly or the
+ * first `anyOf` branch with an enum (TaskNotes writes `anyOf: [enum, null]`).
+ */
+function jsonSchemaEnum(
+  property: Record<string, unknown>
+): { values: string[]; defaultValue: unknown } | null {
+  const direct = stringArray(property.enum);
+  if (direct) return { values: direct, defaultValue: property.default };
+  if (!Array.isArray(property.anyOf)) return null;
+  for (const branch of property.anyOf) {
+    const record = asRecord(branch);
+    const values = record ? stringArray(record.enum) : null;
+    if (record && values) {
+      return { values, defaultValue: record.default ?? property.default };
+    }
+  }
+  return null;
+}
+
+function mdbaseTypePriorities(
+  data: Record<string, unknown>
+): { values: string[]; defaultValue: unknown } | null {
+  const implementation = tasknotesContractImplementation(data);
+  const binding = asRecord(asRecord(implementation?.binding)?.priority);
+  const boundValues = stringArray(binding?.values);
+  if (binding && boundValues) {
+    return { values: boundValues, defaultValue: binding.default };
+  }
+
+  const fieldMap = asRecord(implementation?.fields);
+  const priorityKey =
+    typeof fieldMap?.priority === "string" ? fieldMap.priority : "priority";
+  const properties = asRecord(
+    asRecord(asRecord(data.schema)?.value)?.properties
+  );
+  const property = asRecord(properties?.[priorityKey]);
+  return property ? jsonSchemaEnum(property) : null;
+}
+
+function loadedResult(
+  path: string,
+  values: string[],
+  defaultValue: unknown,
+  editable: boolean
+): TaskNotesTypeSchemaReadResult {
+  return {
+    kind: "loaded",
+    path,
+    priorityValues: values,
+    defaultPriority:
+      typeof defaultValue === "string" ? defaultValue : values[0],
+    editable,
+  };
+}
+
 export function parseTaskNotesTypeSchema(
   content: string,
   path: string = DEFAULT_TASKNOTES_TYPE_SCHEMA_PATH
@@ -108,6 +196,23 @@ export function parseTaskNotesTypeSchema(
     };
   }
 
+  if (isMdbaseTypeDocument(data)) {
+    const priorities = mdbaseTypePriorities(data);
+    if (!priorities) {
+      return {
+        kind: "invalid",
+        path: normalizedPath,
+        message: "Task type file does not define priority values.",
+      };
+    }
+    return loadedResult(
+      normalizedPath,
+      priorities.values,
+      priorities.defaultValue,
+      false
+    );
+  }
+
   const priority = priorityField(data);
   const priorityValues = stringArray(priority?.values);
   if (!priority || !priorityValues) {
@@ -118,13 +223,7 @@ export function parseTaskNotesTypeSchema(
     };
   }
 
-  return {
-    kind: "loaded",
-    path: normalizedPath,
-    priorityValues,
-    defaultPriority:
-      typeof priority.default === "string" ? priority.default : priorityValues[0],
-  };
+  return loadedResult(normalizedPath, priorityValues, priority.default, true);
 }
 
 export function updateTaskNotesTypeSchemaPriorityValues(
@@ -139,6 +238,10 @@ export function updateTaskNotesTypeSchemaPriorityValues(
   const data = parseSchemaYaml(frontmatter.yamlText);
   if (!data) {
     throw new Error("Task type file frontmatter is not valid YAML.");
+  }
+
+  if (isMdbaseTypeDocument(data)) {
+    throw new Error(READ_ONLY_MESSAGE);
   }
 
   const priority = priorityField(data);
@@ -185,6 +288,18 @@ export async function writeTaskNotesTypeSchemaPriorityValues(
       kind: "missing",
       path: normalizedPath,
       message: `Task type file not found: ${normalizedPath}`,
+    };
+  }
+
+  const current = parseTaskNotesTypeSchema(
+    await vault.read(file),
+    normalizedPath
+  );
+  if (current.kind === "loaded" && !current.editable) {
+    return {
+      kind: "read-only",
+      path: normalizedPath,
+      message: READ_ONLY_MESSAGE,
     };
   }
 

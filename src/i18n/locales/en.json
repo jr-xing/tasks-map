@@ -103,6 +103,7 @@
     "tasknotes_schema_discard": "Discard changes",
     "tasknotes_schema_write_empty": "Add at least one priority before applying.",
     "tasknotes_schema_write_failed": "Could not update the TaskNotes task type file.",
+    "tasknotes_schema_read_only": "These priorities come from the TaskNotes task type, which TaskNotes manages. Change them in the TaskNotes settings; colors here only affect Task Map.",
     "priority_unnamed": "(unnamed priority)",
     "priority_label_placeholder": "Label",
     "priority_value_placeholder": "Value or emoji",

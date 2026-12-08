@@ -103,6 +103,7 @@
     "tasknotes_schema_discard": "放弃更改",
     "tasknotes_schema_write_empty": "应用前请至少添加一个优先级。",
     "tasknotes_schema_write_failed": "无法更新 TaskNotes 任务类型文件。",
+    "tasknotes_schema_read_only": "这些优先级来自由 TaskNotes 管理的任务类型。请在 TaskNotes 设置中修改；此处的颜色只影响 Task Map。",
     "priority_unnamed": "（未命名优先级）",
     "priority_label_placeholder": "标签",
     "priority_value_placeholder": "值或表情符号",

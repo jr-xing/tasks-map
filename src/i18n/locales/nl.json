@@ -103,6 +103,7 @@
     "tasknotes_schema_discard": "Wijzigingen verwerpen",
     "tasknotes_schema_write_empty": "Voeg minstens een prioriteit toe voordat je toepast.",
     "tasknotes_schema_write_failed": "Kon het TaskNotes-taaktypebestand niet bijwerken.",
+    "tasknotes_schema_read_only": "Deze prioriteiten komen uit het TaskNotes-taaktype, dat TaskNotes beheert. Wijzig ze in de TaskNotes-instellingen; kleuren hier gelden alleen voor Task Map.",
     "priority_unnamed": "(naamloze prioriteit)",
     "priority_label_placeholder": "Label",
     "priority_value_placeholder": "Waarde of emoji",
