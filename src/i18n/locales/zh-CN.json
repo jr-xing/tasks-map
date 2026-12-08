@@ -39,6 +39,8 @@
     "show_status_counts_desc": "在画布上显示状态计数叠加层",
     "node_density": "节点密度",
     "node_density_desc": "极简卡片为扁平样式：只显示状态颜色和关键标记，悬停时显示按钮。舒适和紧凑是经典卡片",
+    "task_card_width": "任务卡片宽度",
+    "task_card_width_desc": "极简任务卡片的宽度（px）。卡片越宽，长标题占的行数越少；分支和项目卡片随之调整。",
     "node_density_comfortable": "经典",
     "node_density_compact": "经典紧凑",
     "attachment_types": "附件类型",
@@ -664,6 +666,22 @@
     "toggle_desc": "在聚焦视图中，于每个未完成任务笔记的卡片下方显示其路线图和最新日志",
     "open_catch_up": "打开此任务的进展回顾",
     "settings_name": "聚焦视图中显示路线图与日志卡片",
-    "settings_desc": "当地图聚焦于某个任务或项目时，在每个未完成任务笔记的卡片下方显示其路线图和最新日志。完整地图中从不显示。"
+    "settings_desc": "当地图聚焦于某个任务或项目时，在每个未完成任务笔记的卡片下方显示其路线图和最新日志。完整地图中从不显示。",
+    "lines": "行数",
+    "lines_all": "全部",
+    "lines_desc": "路线图和日志各最多显示 {{count}} 行",
+    "lines_all_desc": "完整显示路线图和日志",
+    "text": "字号",
+    "font_size": "路线图与日志卡片的字号",
+    "settings_lines": "路线图与日志卡片长度",
+    "settings_lines_desc": "每张卡片中路线图和日志各显示的行数，超出部分渐隐。",
+    "settings_lines_option": "{{count}} 行",
+    "settings_font": "路线图与日志卡片字号",
+    "settings_font_desc": "字号越小，同样空间内显示的笔记内容越多。",
+    "width": "宽度",
+    "width_desc": "路线图与日志卡片的宽度",
+    "task_width": "任务宽度",
+    "settings_width": "路线图与日志卡片宽度",
+    "settings_width_desc": "每张笔记卡片的宽度（px）。卡片越宽，高度越小。"
   }
 }

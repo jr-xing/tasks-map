@@ -39,6 +39,8 @@
     "show_status_counts_desc": "Display a status counts overlay on the canvas",
     "node_density": "Node density",
     "node_density_desc": "Minimal cards are flat: they show status colours and key markers and reveal their buttons on hover. Comfortable and compact are the classic cards",
+    "task_card_width": "Task card width",
+    "task_card_width_desc": "Width of minimal task cards, in px. Wider cards keep long titles on fewer lines; branch and project cards follow.",
     "node_density_comfortable": "Classic",
     "node_density_compact": "Classic compact",
     "attachment_types": "Attachment Types",
@@ -665,6 +667,22 @@
     "toggle_desc": "In focus views, show each open task note's roadmap and latest log entry under its card",
     "open_catch_up": "Open catch-up for this task",
     "settings_name": "Roadmap & log cards in focus views",
-    "settings_desc": "Show each open task note's roadmap and latest log entry under its card when the map is focused on a task or project. The full map never shows them."
+    "settings_desc": "Show each open task note's roadmap and latest log entry under its card when the map is focused on a task or project. The full map never shows them.",
+    "lines": "Lines",
+    "lines_all": "All",
+    "lines_desc": "Show up to {{count}} lines of the roadmap and of the log entry",
+    "lines_all_desc": "Show the whole roadmap and log entry",
+    "text": "Text",
+    "font_size": "Text size of the roadmap & log cards",
+    "settings_lines": "Roadmap & log card length",
+    "settings_lines_desc": "Lines of the roadmap and of the log entry each card shows before fading out.",
+    "settings_lines_option": "{{count}} lines",
+    "settings_font": "Roadmap & log card text size",
+    "settings_font_desc": "Smaller text fits more of each note in the same space.",
+    "width": "Width",
+    "width_desc": "Width of the roadmap & log cards",
+    "task_width": "Task width",
+    "settings_width": "Roadmap & log card width",
+    "settings_width_desc": "Width of each note card, in px. Wider cards are shorter."
   }
 }

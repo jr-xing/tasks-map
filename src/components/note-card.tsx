@@ -1,6 +1,9 @@
 import React, { useCallback, useContext, useEffect, useRef } from "react";
 import { Component, Keymap, MarkdownRenderer } from "obsidian";
-import { TaskFocusActionsContext } from "src/contexts/context";
+import {
+  NoteCardMeasureContext,
+  TaskFocusActionsContext,
+} from "src/contexts/context";
 import { useApp } from "src/hooks/hooks";
 import { describeEntryAge } from "src/lib/catch-up";
 import { NoteCardData, NoteCardSection } from "src/lib/note-cards";
@@ -12,16 +15,54 @@ interface NoteCardBodyProps {
   sourcePath: string;
 }
 
+/** Re-measure this long after rendering: widgets fill in late. */
+const MEASURE_SOON = 300;
+const MEASURE_LATE = 1200;
+
 /** A section's raw note text, rendered, faded out where it is cut off. */
 function NoteCardBody({ section, sourcePath }: NoteCardBodyProps) {
   const app = useApp();
+  const report = useContext(NoteCardMeasureContext);
   const ref = useRef<HTMLDivElement>(null);
-  const { markdown, bodyHeight, clipped } = section;
+  const { markdown, bodyHeight, clipped, measureKey } = section;
+  const clippedRef = useRef(clipped);
+  const measureKeyRef = useRef(measureKey);
+  const reportRef = useRef(report);
+  useEffect(() => {
+    measureKeyRef.current = measureKey;
+    reportRef.current = report;
+  });
+
+  /**
+   * Report the text's full rendered height (the layout then keeps exactly
+   * that room), and fade the last line if it still runs past its space.
+   */
+  const updateFade = useCallback(() => {
+    const el = ref.current;
+    if (!el || !el.isConnected) return;
+    // scrollHeight is the full text height even where max-height cuts it.
+    if (el.childElementCount > 0) {
+      reportRef.current?.(measureKeyRef.current, el.scrollHeight);
+    }
+    el.classList.toggle(
+      "tasks-map-note-card-body--clipped",
+      clippedRef.current || el.scrollHeight > el.clientHeight + 3
+    );
+  }, []);
+
+  // A new length or text size changes only the space, not the text.
+  useEffect(() => {
+    clippedRef.current = clipped;
+    const el = ref.current;
+    if (!el) return;
+    el.style.setProperty("--tasks-map-note-card-body", `${bodyHeight}px`);
+    const frame = window.requestAnimationFrame(updateFade);
+    return () => window.cancelAnimationFrame(frame);
+  }, [bodyHeight, clipped, measureKey, updateFade]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.setProperty("--tasks-map-note-card-body", `${bodyHeight}px`);
     el.replaceChildren();
     const component = new Component();
     component.load();
@@ -35,17 +76,18 @@ function NoteCardBody({ section, sourcePath }: NoteCardBodyProps) {
           box.disabled = true;
         }
       );
-      el.classList.toggle(
-        "tasks-map-note-card-body--clipped",
-        clipped || el.scrollHeight > el.clientHeight + 3
-      );
+      updateFade();
     };
     void render();
+    const soon = window.setTimeout(updateFade, MEASURE_SOON);
+    const late = window.setTimeout(updateFade, MEASURE_LATE);
     return () => {
       active = false;
+      window.clearTimeout(soon);
+      window.clearTimeout(late);
       component.unload();
     };
-  }, [app, markdown, sourcePath, bodyHeight, clipped]);
+  }, [app, markdown, sourcePath, updateFade]);
 
   if (!markdown) return null;
   return (
@@ -173,13 +215,36 @@ export function NoteCardFrame({
   noteCard,
   children,
 }: NoteCardFrameProps) {
+  const gap = noteCard?.gap;
+  const after = noteCard?.after;
+  const fontSize = noteCard?.fontSize;
+  const lineHeight = noteCard?.lineHeight;
+  const setFrameVars = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element || gap === undefined) return;
+      const vars: [string, number | undefined][] = [
+        ["--tasks-map-note-card-gap", gap],
+        ["--tasks-map-note-card-after", after],
+        ["--tasks-map-note-card-font", fontSize],
+        ["--tasks-map-note-card-line", lineHeight],
+      ];
+      for (const [name, value] of vars) {
+        element.style.setProperty(name, `${value ?? 0}px`);
+      }
+    },
+    [gap, after, fontSize, lineHeight]
+  );
   if (!noteCard) return <>{children}</>;
   return (
     <div
+      ref={setFrameVars}
       className={`tasks-map-note-frame tasks-map-note-frame--${noteCard.side}`}
     >
       {children}
-      <NoteCard taskId={taskId} data={noteCard} />
+      {/* The stem: a thin line from the task card into its note card. */}
+      <div className="tasks-map-note-stem">
+        <NoteCard taskId={taskId} data={noteCard} />
+      </div>
     </div>
   );
 }

@@ -17,7 +17,10 @@ function getTaskCardHorizontalOffset(node: Node, dimensions: NodeDimensions) {
   if (!task) return 0;
   // Minimal cards render at their full layout width.
   if (node.data?.nodeDensity === "minimal") return 0;
-  return Math.max(0, (dimensions.width - NODEWIDTH) / 2);
+  // Center the task card itself; a note card beside or under it starts at
+  // the card's left edge, so it does not shift the card.
+  const cardWidth = dimensions.card?.width ?? dimensions.width;
+  return Math.max(0, (cardWidth - NODEWIDTH) / 2);
 }
 
 function compareText(left: string, right: string): number {

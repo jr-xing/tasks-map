@@ -65,6 +65,8 @@ export interface TaskNodeData {
   isNextStep?: boolean;
   /** Roadmap and latest log entry shown with the card in focus views. */
   noteCard?: NoteCardData;
+  /** Minimal task row width, in px, when not the default. */
+  minimalWidth?: number;
 }
 
 export interface TaskNodeFoldingOptions {

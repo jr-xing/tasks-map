@@ -142,6 +142,14 @@ export interface TasksMapSettings {
   // In focus views, show each open task note's roadmap and latest log
   // entry in a small card under its task card.
   showNoteCards: boolean;
+  // Lines each note card section shows before fading out; 0 shows it all.
+  noteCardMaxLines: number;
+  // Text size of note cards, in px.
+  noteCardFontSize: number;
+  // Width of note cards, in px.
+  noteCardWidth: number;
+  // Width of minimal task rows, in px (branch and project cards follow).
+  taskCardWidth: number;
   // Draw each task group as a labelled zone when a map shows two or more.
   showTaskGroups: boolean;
   taskGroupArrangement: TaskGroupArrangement;
@@ -251,6 +259,10 @@ export const DEFAULT_SETTINGS: TasksMapSettings = {
   catchUpWidth: "normal",
   catchUpZoom: 1,
   showNoteCards: false,
+  noteCardMaxLines: 10,
+  noteCardFontSize: 11,
+  noteCardWidth: 240,
+  taskCardWidth: 280,
   showTaskGroups: true,
   taskGroupArrangement: "rows",
   taskGroupOrder: [],

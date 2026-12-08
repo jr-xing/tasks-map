@@ -45,7 +45,8 @@ import { NoteTask } from "src/types/note-task";
 import GuiOverlay from "src/components/gui-overlay";
 import FilterPresetsPanel from "src/components/filter-presets-panel";
 import StatusCountsOverlay from "src/components/status-counts-overlay";
-import TaskNode, { NODEWIDTH } from "src/components/task-node";
+import TaskNode from "src/components/task-node";
+import { NoteCardControls } from "src/components/note-card-controls";
 import ProjectGroupNode from "src/components/project-group-node";
 import TreeGutterNode from "src/components/tree-gutter-node";
 import TaskClusterNode, {
@@ -94,6 +95,7 @@ import { DeleteEdgeButton } from "src/components/delete-edge-button";
 import {
   TagsContext,
   StatusConfigContext,
+  NoteCardMeasureContext,
   TaskFocusActionsContext,
 } from "src/contexts/context";
 import UnlinkedTasksPanel, {
@@ -146,8 +148,12 @@ import {
   type LayoutSnapshot,
   type LayoutViewport,
 } from "src/lib/layout";
-import { getMinimalCardDimensions } from "src/lib/layout/dimensions";
-import { attachNoteCards, canShowNoteCard } from "src/lib/note-cards";
+import { withMinimalWidth } from "src/lib/layout/dimensions";
+import {
+  attachNoteCards,
+  canShowNoteCard,
+  NoteCardMeasures,
+} from "src/lib/note-cards";
 import {
   GraphViewportSync,
   readGraphViewport,
@@ -1298,9 +1304,50 @@ export default function TaskMapGraphView({
     [showNoteCards, graphTasks, foldedGraphVisibility, settings.taskStatuses]
   );
   const noteSections = useNoteSections(app, noteCardPaths);
+  // Rendered heights of note card sections: the layout keeps exactly that
+  // room once a card has rendered. Reports are batched into one re-layout.
+  const [noteMeasures, setNoteMeasures] = React.useState<NoteCardMeasures>(
+    () => new Map()
+  );
+  const pendingMeasuresRef = useRef(new Map<string, number>());
+  const measureTimerRef = useRef<number | null>(null);
+  const reportNoteMeasure = useCallback((key: string, height: number) => {
+    pendingMeasuresRef.current.set(key, height);
+    if (measureTimerRef.current !== null) return;
+    measureTimerRef.current = window.setTimeout(() => {
+      measureTimerRef.current = null;
+      const pending = pendingMeasuresRef.current;
+      pendingMeasuresRef.current = new Map();
+      setNoteMeasures((current) => {
+        const changed = [...pending].filter(
+          ([key, value]) => Math.abs((current.get(key) ?? -10) - value) > 1
+        );
+        if (changed.length === 0) return current;
+        // Keep the view where it is while cards settle to their size.
+        skipFitViewRef.current = true;
+        return new Map([...current, ...changed]);
+      });
+    }, 50);
+  }, []);
+  useEffect(
+    () => () => {
+      if (measureTimerRef.current !== null) {
+        window.clearTimeout(measureTimerRef.current);
+      }
+    },
+    []
+  );
   const handleShowNoteCardsChange = useCallback(
     (value: boolean) => {
       void plugin.updateSettings({ showNoteCards: value });
+    },
+    [plugin]
+  );
+  // Resizing note cards keeps the view where it is instead of refitting.
+  const handleNoteCardStyleChange = useCallback(
+    (patch: Partial<TasksMapSettings>) => {
+      skipFitViewRef.current = true;
+      void plugin.updateSettings(patch);
     },
     [plugin]
   );
@@ -1524,6 +1571,9 @@ export default function TaskMapGraphView({
       },
       branchModel
     );
+    if (settings.nodeDensity === "minimal") {
+      newNodes = withMinimalWidth(newNodes, settings.taskCardWidth);
+    }
     if (showNoteCards) {
       newNodes = attachNoteCards(newNodes, {
         sectionsByPath: noteSections,
@@ -1531,11 +1581,12 @@ export default function TaskMapGraphView({
         edgesFromBottom:
           settings.layoutMode !== "tree" &&
           settings.layoutDirection === "Vertical",
+        foldButtonsBelow: settings.layoutDirection === "Vertical",
         statuses: settings.taskStatuses,
-        cardWidth: (data) =>
-          settings.nodeDensity === "minimal"
-            ? getMinimalCardDimensions(data).width
-            : NODEWIDTH,
+        fontSize: settings.noteCardFontSize,
+        maxLines: settings.noteCardMaxLines,
+        width: settings.noteCardWidth,
+        measures: noteMeasures,
       });
     }
     let newEdges = createEdgesFromTasks(
@@ -1769,6 +1820,7 @@ export default function TaskMapGraphView({
     cancelFoldAnimation,
     showNoteCards,
     noteSections,
+    noteMeasures,
   ]);
 
   const applyViewportPacking = useCallback(
@@ -2952,322 +3004,341 @@ export default function TaskMapGraphView({
     <StatusConfigContext.Provider value={settings.taskStatuses}>
       <TagsContext.Provider value={tagsContextValue}>
         <TaskFocusActionsContext.Provider value={taskFocusActions}>
-          <div
-            className="tasks-map-graph-container"
-            ref={containerRef}
-            onDrop={(e) => void onDrop(e)}
-            onDragOver={onDragOver}
-            onDragStartCapture={beginDragInteraction}
-            onDragEndCapture={endDragInteraction}
-            onFocusCapture={onRefreshBlockingFocus}
-            onBlurCapture={onRefreshBlockingBlur}
-          >
-            {returnState && (
-              <div
-                className="tasks-map-project-overview"
-                ref={overviewStripRef}
-              >
-                <span className="tasks-map-project-overview__label">
-                  {overviewRootIds
-                    ? t("project_overview.title", {
-                        projects: overviewRootIds
-                          .map((id) => {
-                            const task = tasks.find(
-                              (candidate) => candidate.id === id
-                            );
-                            return task?.summary || task?.text || id;
-                          })
-                          .join(", "),
-                      })
-                    : selectedRootLabel
-                      ? t("project_overview.subtree_title", {
-                          task: selectedRootLabel,
-                        })
-                      : t("project_overview.return_available")}
-                </span>
-                <button
-                  type="button"
-                  className={[
-                    "tasks-map-project-overview__toggle",
-                    settings.showNoteCards &&
-                      "tasks-map-project-overview__toggle--active",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  aria-pressed={settings.showNoteCards}
-                  title={t("note_cards.toggle_desc")}
-                  onClick={() =>
-                    handleShowNoteCardsChange(!settings.showNoteCards)
-                  }
-                >
-                  <History size={14} />
-                  {t("note_cards.toggle")}
-                </button>
-                <button type="button" onClick={restoreTaskView}>
-                  {t("project_overview.back")}
-                </button>
-              </div>
-            )}
-            <div className="tasks-map-corner" ref={cornerRef}>
-              <div className="tasks-map-rail-row">
-                <LeftRail
-                  openPanel={openPanel}
-                  onToggle={togglePanel}
-                  onRefresh={manualReloadTasks}
-                  showFilters={embed.showFilterPanel}
-                  showKanban={embed.showFilterPanel}
-                  showPresets={embed.showPresetsPanel}
-                  showUnlinked={embed.showUnlinkedPanel}
-                  showTree={embed.showUnlinkedPanel}
-                  unlinkedCount={sidebarTasks.length}
-                  onShowFullProject={handleShowFullProject}
-                  canShowFullProject={canShowFullProject}
-                  projectActionLabel={
-                    navigationTask
-                      ? t(
-                          canShowFullProject
-                            ? "project_overview.show_for"
-                            : "project_overview.no_project_for",
-                          {
-                            task:
-                              navigationTask.summary ||
-                              navigationTask.text ||
-                              navigationTask.id,
-                          }
-                        )
-                      : t("project_overview.select_task")
-                  }
-                />
-                {openPanel && openPanel !== "kanban" && (
-                  <div className="tasks-map-flyout">
-                    {openPanel === "filters" && (
-                      <GuiOverlay
-                        allTags={allTags}
-                        filterState={filterState}
-                        setFilterState={setFilterState}
-                        allFiles={allFiles}
-                        allProjects={allProjects}
-                        statuses={settings.taskStatuses}
-                        onSearch={handleSearch}
-                        searchResultCount={searchResultCount}
-                        suggestionTasks={preSearchFilteredTasks}
-                      />
-                    )}
-                    {openPanel === "presets" && (
-                      <FilterPresetsPanel
-                        presets={settings.filterPresets}
-                        filterState={filterState}
-                        plugin={plugin}
-                        onApply={(filter) => setFilterState(filter)}
-                        onSave={handleSavePreset}
-                        onRename={handleRenamePreset}
-                        onDelete={handleDeletePreset}
-                      />
-                    )}
-                    {openPanel === "view" && (
-                      <ControlsPanel
-                        showTags={settings.showTags}
-                        hideTags={hideTags}
-                        setHideTags={toggleHideTags}
-                        reloadTasks={manualReloadTasks}
-                        showUnlinkedPanel={embed.showUnlinkedPanel}
-                        hideUnlinkedTasks={hideUnlinkedTasks}
-                        setHideUnlinkedTasks={setHideUnlinkedTasks}
-                        showGroupByProject={showGroupByProject}
-                        groupByProject={groupByProject}
-                        setGroupByProject={setGroupByProject}
-                        arrangeMode={arrangeMode}
-                        setArrangeMode={setArrangeMode}
-                        layout={{
-                          layoutMode: settings.layoutMode,
-                          layoutDirection: settings.layoutDirection,
-                        }}
-                        onLayoutChange={onLayoutChange}
-                        groupArrangement={
-                          showGroupArrangement
-                            ? settings.taskGroupArrangement
-                            : undefined
-                        }
-                        onGroupArrangementChange={handleGroupArrangementChange}
-                        onFoldToBranches={
-                          branchModel.foldIds.size > 0
-                            ? handleFoldToBranches
-                            : undefined
-                        }
-                        onUnfoldAll={
-                          collapsedTaskIds.size > 0
-                            ? handleUnfoldAll
-                            : undefined
-                        }
-                        showNoteCards={settings.showNoteCards}
-                        onShowNoteCardsChange={handleShowNoteCardsChange}
-                      />
-                    )}
-                    {openPanel === "unlinked" && (
-                      <UnlinkedTasksPanel tasks={sidebarTasks} />
-                    )}
-                    {openPanel === "tree" && (
-                      <ProjectTreePanel
-                        tasks={treeTasks}
-                        selectedRootTask={filterState.selectedRootTask}
-                        selectedRootLabel={selectedRootLabel}
-                        onClearFocus={handleTreeClearFocus}
-                        onTaskClick={handleTreeTaskClick}
-                        onTaskFocus={handleTreeTaskFocus}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-            {openPanel === "kanban" && (
-              <div
-                className="tasks-map-kanban-overlay"
-                ref={(element) => {
-                  kanbanPanelRef.current = element;
-                  if (!element) return;
-                  element.style.setProperty(
-                    "--tasks-map-kanban-height",
-                    `${kanbanPanelHeight}px`
-                  );
-                  element.style.setProperty(
-                    "--tasks-map-kanban-right",
-                    editorState ? `${editorPanelWidth + 8}px` : "16px"
-                  );
-                }}
-              >
-                <KanbanPanel
-                  tasks={kanbanTasks}
-                  statuses={settings.taskStatuses}
-                  notePriorityOptions={notePriorityOptions}
-                  focusOptions={kanbanFocusOptions}
-                  preferences={kanbanPreferences}
-                  pinned={isKanbanPinned}
-                  onPinnedChange={setIsKanbanPinned}
-                  onClose={closeKanban}
-                  onFocusProject={handleTreeTaskFocus}
-                  onTaskStatusChange={handleTaskStatusChange}
-                  onTaskTodayChange={handleKanbanTodayChange}
-                  onTaskStatusMove={handleKanbanStatusMove}
-                  onPreferencesChange={handleKanbanPreferencesChange}
-                  onColumnOrderChange={handleKanbanColumnOrderChange}
-                  trackVaultWrite={trackVaultWrite}
-                />
-                <div
-                  className="tasks-map-kanban-resize-handle"
-                  onPointerDown={onKanbanResizePointerDown}
-                  onPointerMove={onKanbanResizePointerMove}
-                  onPointerUp={onKanbanResizePointerUp}
-                  role="separator"
-                  aria-orientation="horizontal"
-                  aria-label={t("kanban.resize")}
-                />
-              </div>
-            )}
-            {isLoading && (
-              <div className="tasks-map-loading-container">
-                <div className="tasks-map-spinner" />
-                <div className="tasks-map-loading-text">Loading tasks...</div>
-              </div>
-            )}
-            {!isLoading && tasks.length === 0 && (
-              <GraphEmptyState variant="no_tasks" />
-            )}
-            {!isLoading && tasks.length > 0 && graphTasks.length === 0 && (
-              <GraphEmptyState variant="all_unlinked" />
-            )}
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
-              proOptions={{ hideAttribution: true }}
-              minZoom={0.1}
-              zoomOnScroll={false}
-              zoomOnPinch
-              zoomActivationKeyCode="Control"
-              panOnScroll
-              panOnScrollMode={
-                settings.layoutMode === "tree" &&
-                settings.layoutDirection === "Vertical"
-                  ? PanOnScrollMode.Vertical
-                  : PanOnScrollMode.Free
-              }
-              fitView
-              onConnect={(params) => void onConnect(params)}
-              onConnectStart={onConnectStart}
-              onConnectEnd={(e) => void onConnectEnd(e)}
-              onEdgeClick={onEdgeClick}
-              onNodeClick={onNodeClick}
-              onNodeDoubleClick={onNodeDoubleClick}
-              onPaneClick={onPaneClick}
-              onNodeDragStart={beginDragInteraction}
-              onNodeDrag={onNodeDrag}
-              onNodeDragStop={(e, node, nodes) =>
-                void onNodeDragStop(e, node, nodes)
-              }
-              onSelectionDragStart={beginDragInteraction}
-              onSelectionDrag={onSelectionDrag}
-              onSelectionDragStop={(e, nodes) =>
-                void onSelectionDragStop(e, nodes)
-              }
-              multiSelectionKeyCode="Shift"
-              selectionKeyCode="Shift"
-              nodesDraggable={arrangeMode}
+          <NoteCardMeasureContext.Provider value={reportNoteMeasure}>
+            <div
+              className="tasks-map-graph-container"
+              ref={containerRef}
+              onDrop={(e) => void onDrop(e)}
+              onDragOver={onDragOver}
+              onDragStartCapture={beginDragInteraction}
+              onDragEndCapture={endDragInteraction}
+              onFocusCapture={onRefreshBlockingFocus}
+              onBlurCapture={onRefreshBlockingBlur}
             >
-              {embed.showMinimap && <TaskMinimap />}
-              <Background />
-              {settings.showStatusCounts && embed.showStatusCounts && (
-                <StatusCountsOverlay tasks={filteredTasks} />
-              )}
-            </ReactFlow>
-            {selectedEdge && (
-              <DeleteEdgeButton onDelete={() => void onDeleteSelectedEdge()} />
-            )}
-            {taskNotesEditorAvailable && !editorState && (
-              <button
-                className="tasks-map-new-task-button"
-                onClick={() => openTaskEditor("create")}
-              >
-                <Plus size={16} />
-                <span>{t("task_editor.new_task")}</span>
-              </button>
-            )}
-            {editorState && (
-              <div
-                className="tasks-map-editor-panel-container"
-                ref={(el) => {
-                  if (el) el.style.width = `${editorPanelWidth}px`;
-                }}
-              >
+              {returnState && (
                 <div
-                  className="tasks-map-editor-resize-handle"
-                  onPointerDown={onEditorResizePointerDown}
-                  onPointerMove={onEditorResizePointerMove}
-                  onPointerUp={onEditorResizePointerUp}
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label={t("task_editor.resize")}
-                />
-                <TaskEditorPanel
-                  key={`${editorState.mode}:${editorState.taskPath ?? ""}`}
-                  app={app}
-                  mode={editorState.mode}
-                  taskPath={editorState.taskPath}
-                  availableTasks={noteTasks}
-                  layout={editorPanelLayout}
-                  onLayoutChange={handleEditorLayoutChange}
-                  bodyFontSize={editorBodyFontSize}
-                  onBodyFontSizeChange={handleEditorBodyFontSizeChange}
-                  autosaveEnabled={settings.editorAutosave}
-                  onClose={() => setEditorState(null)}
-                  onSaved={() => requestAutoRefresh({ force: true })}
-                />
+                  className="tasks-map-project-overview"
+                  ref={overviewStripRef}
+                >
+                  <span className="tasks-map-project-overview__label">
+                    {overviewRootIds
+                      ? t("project_overview.title", {
+                          projects: overviewRootIds
+                            .map((id) => {
+                              const task = tasks.find(
+                                (candidate) => candidate.id === id
+                              );
+                              return task?.summary || task?.text || id;
+                            })
+                            .join(", "),
+                        })
+                      : selectedRootLabel
+                        ? t("project_overview.subtree_title", {
+                            task: selectedRootLabel,
+                          })
+                        : t("project_overview.return_available")}
+                  </span>
+                  <button
+                    type="button"
+                    className={[
+                      "tasks-map-project-overview__toggle",
+                      settings.showNoteCards &&
+                        "tasks-map-project-overview__toggle--active",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    aria-pressed={settings.showNoteCards}
+                    title={t("note_cards.toggle_desc")}
+                    onClick={() =>
+                      handleShowNoteCardsChange(!settings.showNoteCards)
+                    }
+                  >
+                    <History size={14} />
+                    {t("note_cards.toggle")}
+                  </button>
+                  {settings.showNoteCards && (
+                    <NoteCardControls
+                      maxLines={settings.noteCardMaxLines}
+                      fontSize={settings.noteCardFontSize}
+                      noteWidth={settings.noteCardWidth}
+                      taskWidth={
+                        settings.nodeDensity === "minimal"
+                          ? settings.taskCardWidth
+                          : undefined
+                      }
+                      onChange={handleNoteCardStyleChange}
+                    />
+                  )}
+                  <button type="button" onClick={restoreTaskView}>
+                    {t("project_overview.back")}
+                  </button>
+                </div>
+              )}
+              <div className="tasks-map-corner" ref={cornerRef}>
+                <div className="tasks-map-rail-row">
+                  <LeftRail
+                    openPanel={openPanel}
+                    onToggle={togglePanel}
+                    onRefresh={manualReloadTasks}
+                    showFilters={embed.showFilterPanel}
+                    showKanban={embed.showFilterPanel}
+                    showPresets={embed.showPresetsPanel}
+                    showUnlinked={embed.showUnlinkedPanel}
+                    showTree={embed.showUnlinkedPanel}
+                    unlinkedCount={sidebarTasks.length}
+                    onShowFullProject={handleShowFullProject}
+                    canShowFullProject={canShowFullProject}
+                    projectActionLabel={
+                      navigationTask
+                        ? t(
+                            canShowFullProject
+                              ? "project_overview.show_for"
+                              : "project_overview.no_project_for",
+                            {
+                              task:
+                                navigationTask.summary ||
+                                navigationTask.text ||
+                                navigationTask.id,
+                            }
+                          )
+                        : t("project_overview.select_task")
+                    }
+                  />
+                  {openPanel && openPanel !== "kanban" && (
+                    <div className="tasks-map-flyout">
+                      {openPanel === "filters" && (
+                        <GuiOverlay
+                          allTags={allTags}
+                          filterState={filterState}
+                          setFilterState={setFilterState}
+                          allFiles={allFiles}
+                          allProjects={allProjects}
+                          statuses={settings.taskStatuses}
+                          onSearch={handleSearch}
+                          searchResultCount={searchResultCount}
+                          suggestionTasks={preSearchFilteredTasks}
+                        />
+                      )}
+                      {openPanel === "presets" && (
+                        <FilterPresetsPanel
+                          presets={settings.filterPresets}
+                          filterState={filterState}
+                          plugin={plugin}
+                          onApply={(filter) => setFilterState(filter)}
+                          onSave={handleSavePreset}
+                          onRename={handleRenamePreset}
+                          onDelete={handleDeletePreset}
+                        />
+                      )}
+                      {openPanel === "view" && (
+                        <ControlsPanel
+                          showTags={settings.showTags}
+                          hideTags={hideTags}
+                          setHideTags={toggleHideTags}
+                          reloadTasks={manualReloadTasks}
+                          showUnlinkedPanel={embed.showUnlinkedPanel}
+                          hideUnlinkedTasks={hideUnlinkedTasks}
+                          setHideUnlinkedTasks={setHideUnlinkedTasks}
+                          showGroupByProject={showGroupByProject}
+                          groupByProject={groupByProject}
+                          setGroupByProject={setGroupByProject}
+                          arrangeMode={arrangeMode}
+                          setArrangeMode={setArrangeMode}
+                          layout={{
+                            layoutMode: settings.layoutMode,
+                            layoutDirection: settings.layoutDirection,
+                          }}
+                          onLayoutChange={onLayoutChange}
+                          groupArrangement={
+                            showGroupArrangement
+                              ? settings.taskGroupArrangement
+                              : undefined
+                          }
+                          onGroupArrangementChange={
+                            handleGroupArrangementChange
+                          }
+                          onFoldToBranches={
+                            branchModel.foldIds.size > 0
+                              ? handleFoldToBranches
+                              : undefined
+                          }
+                          onUnfoldAll={
+                            collapsedTaskIds.size > 0
+                              ? handleUnfoldAll
+                              : undefined
+                          }
+                          showNoteCards={settings.showNoteCards}
+                          onShowNoteCardsChange={handleShowNoteCardsChange}
+                        />
+                      )}
+                      {openPanel === "unlinked" && (
+                        <UnlinkedTasksPanel tasks={sidebarTasks} />
+                      )}
+                      {openPanel === "tree" && (
+                        <ProjectTreePanel
+                          tasks={treeTasks}
+                          selectedRootTask={filterState.selectedRootTask}
+                          selectedRootLabel={selectedRootLabel}
+                          onClearFocus={handleTreeClearFocus}
+                          onTaskClick={handleTreeTaskClick}
+                          onTaskFocus={handleTreeTaskFocus}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
+              {openPanel === "kanban" && (
+                <div
+                  className="tasks-map-kanban-overlay"
+                  ref={(element) => {
+                    kanbanPanelRef.current = element;
+                    if (!element) return;
+                    element.style.setProperty(
+                      "--tasks-map-kanban-height",
+                      `${kanbanPanelHeight}px`
+                    );
+                    element.style.setProperty(
+                      "--tasks-map-kanban-right",
+                      editorState ? `${editorPanelWidth + 8}px` : "16px"
+                    );
+                  }}
+                >
+                  <KanbanPanel
+                    tasks={kanbanTasks}
+                    statuses={settings.taskStatuses}
+                    notePriorityOptions={notePriorityOptions}
+                    focusOptions={kanbanFocusOptions}
+                    preferences={kanbanPreferences}
+                    pinned={isKanbanPinned}
+                    onPinnedChange={setIsKanbanPinned}
+                    onClose={closeKanban}
+                    onFocusProject={handleTreeTaskFocus}
+                    onTaskStatusChange={handleTaskStatusChange}
+                    onTaskTodayChange={handleKanbanTodayChange}
+                    onTaskStatusMove={handleKanbanStatusMove}
+                    onPreferencesChange={handleKanbanPreferencesChange}
+                    onColumnOrderChange={handleKanbanColumnOrderChange}
+                    trackVaultWrite={trackVaultWrite}
+                  />
+                  <div
+                    className="tasks-map-kanban-resize-handle"
+                    onPointerDown={onKanbanResizePointerDown}
+                    onPointerMove={onKanbanResizePointerMove}
+                    onPointerUp={onKanbanResizePointerUp}
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label={t("kanban.resize")}
+                  />
+                </div>
+              )}
+              {isLoading && (
+                <div className="tasks-map-loading-container">
+                  <div className="tasks-map-spinner" />
+                  <div className="tasks-map-loading-text">Loading tasks...</div>
+                </div>
+              )}
+              {!isLoading && tasks.length === 0 && (
+                <GraphEmptyState variant="no_tasks" />
+              )}
+              {!isLoading && tasks.length > 0 && graphTasks.length === 0 && (
+                <GraphEmptyState variant="all_unlinked" />
+              )}
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                proOptions={{ hideAttribution: true }}
+                minZoom={0.1}
+                zoomOnScroll={false}
+                zoomOnPinch
+                zoomActivationKeyCode="Control"
+                panOnScroll
+                panOnScrollMode={
+                  settings.layoutMode === "tree" &&
+                  settings.layoutDirection === "Vertical"
+                    ? PanOnScrollMode.Vertical
+                    : PanOnScrollMode.Free
+                }
+                fitView
+                onConnect={(params) => void onConnect(params)}
+                onConnectStart={onConnectStart}
+                onConnectEnd={(e) => void onConnectEnd(e)}
+                onEdgeClick={onEdgeClick}
+                onNodeClick={onNodeClick}
+                onNodeDoubleClick={onNodeDoubleClick}
+                onPaneClick={onPaneClick}
+                onNodeDragStart={beginDragInteraction}
+                onNodeDrag={onNodeDrag}
+                onNodeDragStop={(e, node, nodes) =>
+                  void onNodeDragStop(e, node, nodes)
+                }
+                onSelectionDragStart={beginDragInteraction}
+                onSelectionDrag={onSelectionDrag}
+                onSelectionDragStop={(e, nodes) =>
+                  void onSelectionDragStop(e, nodes)
+                }
+                multiSelectionKeyCode="Shift"
+                selectionKeyCode="Shift"
+                nodesDraggable={arrangeMode}
+              >
+                {embed.showMinimap && <TaskMinimap />}
+                <Background />
+                {settings.showStatusCounts && embed.showStatusCounts && (
+                  <StatusCountsOverlay tasks={filteredTasks} />
+                )}
+              </ReactFlow>
+              {selectedEdge && (
+                <DeleteEdgeButton
+                  onDelete={() => void onDeleteSelectedEdge()}
+                />
+              )}
+              {taskNotesEditorAvailable && !editorState && (
+                <button
+                  className="tasks-map-new-task-button"
+                  onClick={() => openTaskEditor("create")}
+                >
+                  <Plus size={16} />
+                  <span>{t("task_editor.new_task")}</span>
+                </button>
+              )}
+              {editorState && (
+                <div
+                  className="tasks-map-editor-panel-container"
+                  ref={(el) => {
+                    if (el) el.style.width = `${editorPanelWidth}px`;
+                  }}
+                >
+                  <div
+                    className="tasks-map-editor-resize-handle"
+                    onPointerDown={onEditorResizePointerDown}
+                    onPointerMove={onEditorResizePointerMove}
+                    onPointerUp={onEditorResizePointerUp}
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={t("task_editor.resize")}
+                  />
+                  <TaskEditorPanel
+                    key={`${editorState.mode}:${editorState.taskPath ?? ""}`}
+                    app={app}
+                    mode={editorState.mode}
+                    taskPath={editorState.taskPath}
+                    availableTasks={noteTasks}
+                    layout={editorPanelLayout}
+                    onLayoutChange={handleEditorLayoutChange}
+                    bodyFontSize={editorBodyFontSize}
+                    onBodyFontSizeChange={handleEditorBodyFontSizeChange}
+                    autosaveEnabled={settings.editorAutosave}
+                    onClose={() => setEditorState(null)}
+                    onSaved={() => requestAutoRefresh({ force: true })}
+                  />
+                </div>
+              )}
+            </div>
+          </NoteCardMeasureContext.Provider>
         </TaskFocusActionsContext.Provider>
       </TagsContext.Provider>
     </StatusConfigContext.Provider>

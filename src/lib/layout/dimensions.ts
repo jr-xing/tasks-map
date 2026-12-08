@@ -1,3 +1,4 @@
+import type { Node } from "reactflow";
 import { NODEHEIGHT, NODEWIDTH } from "src/components/task-node";
 import { BaseTask, TaskAttachmentKind } from "src/types/base-task";
 import type { TaskNodeData } from "src/types/task";
@@ -57,9 +58,18 @@ export interface NodeDimensions {
    and the rendered card always agree. */
 export const MINIMAL_CARD_WIDTH = 260;
 export const MINIMAL_ROW_WIDTH = 280;
+/** Branch and project cards are this much narrower than task rows. */
+const MINIMAL_CARD_NARROWER = MINIMAL_ROW_WIDTH - MINIMAL_CARD_WIDTH;
+/** Task row width the user can choose (branch cards follow it). */
+export const MINIMAL_ROW_WIDTH_MIN = 240;
+export const MINIMAL_ROW_WIDTH_MAX = 560;
+export const MINIMAL_ROW_WIDTH_STEP = 20;
 export const MINIMAL_ROW_HEIGHT = 32;
 const MINIMAL_ROW_TWO_LINE_HEIGHT = 50;
+/* Title characters per line at the default widths; wider cards fit more in
+   proportion to their text area (the width less icons, padding, border). */
 const MINIMAL_ROW_CHARS_PER_LINE = 30;
+const MINIMAL_ROW_CHROME = 60;
 const MINIMAL_CARD_CHARS_PER_LINE = 24;
 const MINIMAL_CARD_FRAME = 26; // padding and border
 const MINIMAL_PROJECT_BORDER_EXTRA = 2;
@@ -68,7 +78,30 @@ const MINIMAL_CARD_COUNTS_LINE = 20;
 const MINIMAL_CARD_DUE_LINE = 20;
 const MINIMAL_CARD_NEXT_LINE = 26;
 
-type MinimalNodeData = Pick<TaskNodeData, "task" | "level" | "branchSummary">;
+type MinimalNodeData = Pick<
+  TaskNodeData,
+  "task" | "level" | "branchSummary" | "minimalWidth"
+>;
+
+/** A valid task row width: within range, on a whole step. */
+export function clampMinimalRowWidth(width: number): number {
+  if (!Number.isFinite(width)) return MINIMAL_ROW_WIDTH;
+  const stepped =
+    Math.round(width / MINIMAL_ROW_WIDTH_STEP) * MINIMAL_ROW_WIDTH_STEP;
+  return Math.min(
+    MINIMAL_ROW_WIDTH_MAX,
+    Math.max(MINIMAL_ROW_WIDTH_MIN, stepped)
+  );
+}
+
+/** Title characters that fit on one line of a text area `width` wide. */
+function charsPerLine(
+  width: number,
+  defaultWidth: number,
+  defaultChars: number
+): number {
+  return Math.max(1, Math.floor((defaultChars * width) / defaultWidth));
+}
 
 /** Layout size of a minimal card, with room for its note card if any. */
 export function getMinimalNodeDimensions(
@@ -83,16 +116,28 @@ export function getMinimalCardDimensions(
 ): NodeDimensions {
   const title = getMinimalNodeTitle(data.task);
   const level = data.level ?? "task";
+  const rowWidth = clampMinimalRowWidth(data.minimalWidth ?? MINIMAL_ROW_WIDTH);
   if (level === "task") {
+    const perLine = charsPerLine(
+      rowWidth - MINIMAL_ROW_CHROME,
+      MINIMAL_ROW_WIDTH - MINIMAL_ROW_CHROME,
+      MINIMAL_ROW_CHARS_PER_LINE
+    );
     return {
-      width: MINIMAL_ROW_WIDTH,
+      width: rowWidth,
       height:
-        title.length > MINIMAL_ROW_CHARS_PER_LINE
+        title.length > perLine
           ? MINIMAL_ROW_TWO_LINE_HEIGHT
           : MINIMAL_ROW_HEIGHT,
     };
   }
-  const titleLines = title.length > MINIMAL_CARD_CHARS_PER_LINE ? 2 : 1;
+  const cardWidth = rowWidth - MINIMAL_CARD_NARROWER;
+  const perLine = charsPerLine(
+    cardWidth - MINIMAL_CARD_FRAME,
+    MINIMAL_CARD_WIDTH - MINIMAL_CARD_FRAME,
+    MINIMAL_CARD_CHARS_PER_LINE
+  );
+  const titleLines = title.length > perLine ? 2 : 1;
   let height = MINIMAL_CARD_FRAME + titleLines * MINIMAL_CARD_TITLE_LINE;
   if (data.branchSummary) height += MINIMAL_CARD_COUNTS_LINE;
   if (level === "project") {
@@ -102,7 +147,21 @@ export function getMinimalCardDimensions(
   if (level === "branch" && hasOpenWork(data.branchSummary)) {
     height += MINIMAL_CARD_NEXT_LINE;
   }
-  return { width: MINIMAL_CARD_WIDTH, height };
+  return { width: cardWidth, height };
+}
+
+/** Give minimal task nodes the chosen row width (unchanged at default). */
+export function withMinimalWidth<T extends Node>(
+  nodes: T[],
+  width: number
+): T[] {
+  const rowWidth = clampMinimalRowWidth(width);
+  if (rowWidth === MINIMAL_ROW_WIDTH) return nodes;
+  return nodes.map((node) =>
+    node.data?.task
+      ? { ...node, data: { ...node.data, minimalWidth: rowWidth } }
+      : node
+  );
 }
 
 /** Layout size of a task node, for any card density. */
@@ -119,6 +178,7 @@ export function estimateTaskNodeDimensions(
       task,
       level: data.level,
       branchSummary: data.branchSummary,
+      minimalWidth: data.minimalWidth,
       noteCard: data.noteCard,
     });
   }

@@ -5,8 +5,8 @@ import { getDueState, getMinimalNodeTitle } from "src/lib/minimal-card";
 import type { TaskStatusConfig } from "src/lib/status-config";
 import { getTagPaletteColor, TagColorPalette } from "src/lib/tag-color-manager";
 import {
+  getMinimalCardDimensions,
   getMinimalNodeDimensions,
-  MINIMAL_ROW_WIDTH,
   NodeDimensions,
 } from "./dimensions";
 import type { ProjectMember } from "./project-groups";
@@ -182,8 +182,11 @@ export function splitIntoTwoColumns(heights: number[], gap: number): number {
 }
 
 /** Row offsets inside a cluster; long lists wrap into two columns. */
-function layoutClusterRows(rows: TaskNode[]) {
-  const heights = rows.map((row) => getMinimalNodeDimensions(row.data).height);
+function layoutClusterRows(rows: TaskNode[], rowWidth: number) {
+  const sizes = rows.map((row) => getMinimalNodeDimensions(row.data));
+  const heights = sizes.map((size) => size.height);
+  // Rows may be wider than the default (row width, note cards).
+  const columnWidth = Math.max(rowWidth, ...sizes.map((size) => size.width));
   const split =
     rows.length >= CLUSTER_WRAP_ROWS
       ? splitIntoTwoColumns(heights, CLUSTER_ROW_GAP)
@@ -195,7 +198,7 @@ function layoutClusterRows(rows: TaskNode[]) {
     const column = index < split ? 0 : 1;
     placed.push({
       node,
-      dx: CLUSTER_PAD_X + column * (MINIMAL_ROW_WIDTH + CLUSTER_ROW_COLUMN_GAP),
+      dx: CLUSTER_PAD_X + column * (columnWidth + CLUSTER_ROW_COLUMN_GAP),
       dy: CLUSTER_HEADER_HEIGHT + y,
     });
     y += heights[index] + CLUSTER_ROW_GAP;
@@ -205,7 +208,7 @@ function layoutClusterRows(rows: TaskNode[]) {
     rows: placed,
     width:
       2 * CLUSTER_PAD_X +
-      columns * MINIMAL_ROW_WIDTH +
+      columns * columnWidth +
       (columns - 1) * CLUSTER_ROW_COLUMN_GAP,
     rowsHeight: Math.max(
       columnHeight(heights.slice(0, split), CLUSTER_ROW_GAP),
@@ -304,7 +307,10 @@ export function planBranchClusters(
         : folded.filter((row) => row.kind === "closed").length;
       const hiddenOpen = expanded ? 0 : folded.length - hiddenClosed;
       const collapsible = folded.length > 0;
-      const inner = layoutClusterRows(shown.map((row) => row.node));
+      const inner = layoutClusterRows(
+        shown.map((row) => row.node),
+        getMinimalCardDimensions(ranked[0].node.data).width
+      );
       const height =
         CLUSTER_HEADER_HEIGHT +
         inner.rowsHeight +

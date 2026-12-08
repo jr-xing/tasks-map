@@ -18,7 +18,10 @@ import {
   createLayoutSnapshot,
   packLayoutSnapshot,
 } from "../src/lib/layout/layout";
-import { MINIMAL_ROW_WIDTH } from "../src/lib/layout/dimensions";
+import {
+  MINIMAL_ROW_WIDTH,
+  withMinimalWidth,
+} from "../src/lib/layout/dimensions";
 import { DEFAULT_TASK_STATUSES } from "../src/lib/status-config";
 import { createEdgesFromTasks, createNodesFromTasks } from "../src/lib/utils";
 import { NoteTask } from "../src/types/note-task";
@@ -71,9 +74,13 @@ function makeNodes(tasks: NoteTask[]) {
   );
 }
 
-function layout(tasks: NoteTask[], expanded: string[] = []) {
+function layout(
+  tasks: NoteTask[],
+  expanded: string[] = [],
+  rowWidth = MINIMAL_ROW_WIDTH
+) {
   return createBranchViewElements(
-    makeNodes(tasks),
+    withMinimalWidth(makeNodes(tasks), rowWidth),
     createEdgesFromTasks(tasks),
     "Horizontal",
     undefined,
@@ -186,6 +193,24 @@ describe("branch clusters", () => {
     );
     expect(rows.get("d")!.x).toBeGreaterThan(rows.get("a")!.x);
     expect(rows.get("d")!.y).toBe(rows.get("a")!.y);
+  });
+
+  it("spaces its columns by the chosen row width", () => {
+    const many = [
+      ...tasks.slice(0, 2),
+      ...["a", "b", "c", "d", "e", "f"].map((id) =>
+        makeTask(id, ["B"], { ...code, status: "in_progress" })
+      ),
+    ];
+    const rows = (width: number) =>
+      new Map(
+        layout(many, [], width).nodes.map((node) => [node.id, node.position])
+      );
+    const normal = rows(MINIMAL_ROW_WIDTH);
+    const wide = rows(400);
+    expect(wide.get("d")!.x - wide.get("a")!.x).toBe(
+      normal.get("d")!.x - normal.get("a")!.x + (400 - MINIMAL_ROW_WIDTH)
+    );
   });
 
   it("puts the cluster holding the next step first", () => {

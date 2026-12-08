@@ -39,6 +39,8 @@
     "show_status_counts_desc": "Toon een statustellingen overlay op het canvas",
     "node_density": "Knooppuntdichtheid",
     "node_density_desc": "Minimale kaarten zijn vlak: ze tonen statuskleuren en de belangrijkste markeringen en laten hun knoppen zien bij aanwijzen. Comfortabel en compact zijn de klassieke kaarten",
+    "task_card_width": "Breedte taakkaarten",
+    "task_card_width_desc": "Breedte van minimale taakkaarten, in px. Bredere kaarten tonen lange titels op minder regels; tak- en projectkaarten volgen.",
     "node_density_comfortable": "Klassiek",
     "node_density_compact": "Klassiek compact",
     "attachment_types": "Bijlagetypen",
@@ -665,6 +667,22 @@
     "toggle_desc": "Toon in focusweergaven de roadmap en de laatste logregel van elke open taaknotitie onder de kaart",
     "open_catch_up": "Bijpraten openen voor deze taak",
     "settings_name": "Roadmap- en logkaarten in focusweergaven",
-    "settings_desc": "Toon de roadmap en de laatste logregel van elke open taaknotitie onder de kaart wanneer de kaart op een taak of project is gefocust. De volledige kaart toont ze nooit."
+    "settings_desc": "Toon de roadmap en de laatste logregel van elke open taaknotitie onder de kaart wanneer de kaart op een taak of project is gefocust. De volledige kaart toont ze nooit.",
+    "lines": "Regels",
+    "lines_all": "Alles",
+    "lines_desc": "Toon tot {{count}} regels van de roadmap en van de logregel",
+    "lines_all_desc": "Toon de hele roadmap en logregel",
+    "text": "Tekst",
+    "font_size": "Tekstgrootte van de roadmap- en logkaarten",
+    "settings_lines": "Lengte van roadmap- en logkaarten",
+    "settings_lines_desc": "Aantal regels van de roadmap en van de logregel dat elke kaart toont voordat de tekst vervaagt.",
+    "settings_lines_option": "{{count}} regels",
+    "settings_font": "Tekstgrootte van roadmap- en logkaarten",
+    "settings_font_desc": "Kleinere tekst toont meer van elke notitie in dezelfde ruimte.",
+    "width": "Breedte",
+    "width_desc": "Breedte van de roadmap- en logkaarten",
+    "task_width": "Taakbreedte",
+    "settings_width": "Breedte roadmap- en logkaarten",
+    "settings_width_desc": "Breedte van elke notitiekaart, in px. Bredere kaarten zijn korter."
   }
 }

@@ -23,6 +23,19 @@ import {
   TaskGroupArrangement,
 } from "../types/settings";
 import { TaskAttachmentKind } from "../types/base-task";
+import {
+  NOTE_CARD_FONT_SIZE_MAX,
+  NOTE_CARD_FONT_SIZE_MIN,
+  NOTE_CARD_LINE_OPTIONS,
+  NOTE_CARD_WIDTH_MAX,
+  NOTE_CARD_WIDTH_MIN,
+  NOTE_CARD_WIDTH_STEP,
+} from "../lib/note-cards";
+import {
+  MINIMAL_ROW_WIDTH_MAX,
+  MINIMAL_ROW_WIDTH_MIN,
+  MINIMAL_ROW_WIDTH_STEP,
+} from "../lib/layout/dimensions";
 import { t } from "../i18n";
 import { SUPPORTED_LANGUAGES } from "../i18n";
 
@@ -732,6 +745,23 @@ export class TasksMapSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName(t("settings.task_card_width"))
+      .setDesc(t("settings.task_card_width_desc"))
+      .addSlider((slider) =>
+        slider
+          .setLimits(
+            MINIMAL_ROW_WIDTH_MIN,
+            MINIMAL_ROW_WIDTH_MAX,
+            MINIMAL_ROW_WIDTH_STEP
+          )
+          .setValue(this.plugin.settings.taskCardWidth)
+          .setDynamicTooltip()
+          .onChange(async (value) => {
+            await this.plugin.updateSettings({ taskCardWidth: value });
+          })
+      );
+
+    new Setting(containerEl)
       .setName(t("settings.note_context_style"))
       .setDesc(t("settings.note_context_style_desc"))
       .addDropdown((dropdown) =>
@@ -769,6 +799,57 @@ export class TasksMapSettingTab extends PluginSettingTab {
           .setValue(this.plugin.settings.showNoteCards)
           .onChange(async (value) => {
             await this.plugin.updateSettings({ showNoteCards: value });
+          })
+      );
+
+    new Setting(containerEl)
+      .setName(t("note_cards.settings_lines"))
+      .setDesc(t("note_cards.settings_lines_desc"))
+      .addDropdown((dropdown) => {
+        for (const lines of NOTE_CARD_LINE_OPTIONS) {
+          dropdown.addOption(
+            String(lines),
+            lines === 0
+              ? t("note_cards.lines_all")
+              : t("note_cards.settings_lines_option", { count: lines })
+          );
+        }
+        dropdown
+          .setValue(String(this.plugin.settings.noteCardMaxLines))
+          .onChange(async (value) => {
+            await this.plugin.updateSettings({
+              noteCardMaxLines: Number(value),
+            });
+          });
+      });
+
+    new Setting(containerEl)
+      .setName(t("note_cards.settings_font"))
+      .setDesc(t("note_cards.settings_font_desc"))
+      .addSlider((slider) =>
+        slider
+          .setLimits(NOTE_CARD_FONT_SIZE_MIN, NOTE_CARD_FONT_SIZE_MAX, 0.5)
+          .setValue(this.plugin.settings.noteCardFontSize)
+          .setDynamicTooltip()
+          .onChange(async (value) => {
+            await this.plugin.updateSettings({ noteCardFontSize: value });
+          })
+      );
+
+    new Setting(containerEl)
+      .setName(t("note_cards.settings_width"))
+      .setDesc(t("note_cards.settings_width_desc"))
+      .addSlider((slider) =>
+        slider
+          .setLimits(
+            NOTE_CARD_WIDTH_MIN,
+            NOTE_CARD_WIDTH_MAX,
+            NOTE_CARD_WIDTH_STEP
+          )
+          .setValue(this.plugin.settings.noteCardWidth)
+          .setDynamicTooltip()
+          .onChange(async (value) => {
+            await this.plugin.updateSettings({ noteCardWidth: value });
           })
       );
 

@@ -24,6 +24,14 @@ interface TaskFocusActionsValue {
   showCatchUp: (_taskId: string) => void;
 }
 
+/**
+ * Note cards report the rendered height of each section here, so the
+ * layout can keep exactly that much room (keyed by `noteSectionMeasureKey`).
+ */
+export const NoteCardMeasureContext = createContext<
+  ((_key: string, _height: number) => void) | null
+>(null);
+
 /** Card focus buttons; absent outside the map, which hides them. */
 export const TaskFocusActionsContext =
   createContext<TaskFocusActionsValue | null>(null);
