@@ -5479,3 +5479,432 @@ g:hover > .tasks-map-dependency-edge-label {
     animation: none;
   }
 }
+
+/* ---------- Catch-up tab ---------- */
+
+/* Column width comes from the width picker; lines stay readable. */
+.tasks-map-catch-up {
+  --tasks-map-catch-up-col: 34em;
+  padding: 12px 24px 48px;
+}
+
+.tasks-map-catch-up.is-width-narrow {
+  --tasks-map-catch-up-col: 26em;
+}
+
+.tasks-map-catch-up.is-width-wide {
+  --tasks-map-catch-up-col: 46em;
+}
+
+/* Full: columns start at the normal width and stretch to fill each row. */
+.tasks-map-catch-up.is-width-full {
+  --tasks-map-catch-up-col: 30em;
+}
+
+.tasks-map-catch-up-placeholder {
+  padding: 48px 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Width and zoom stay at full size and in view while the cards scroll. */
+.tasks-map-catch-up-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin: -12px -24px 12px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+}
+
+.tasks-map-catch-up-tool,
+.tasks-map-catch-up-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tasks-map-catch-up-zoom-slider {
+  width: 160px;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-zoom-value {
+  min-width: 4em;
+  height: auto;
+  padding: 1px 6px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-zoom-value:hover {
+  color: var(--text-normal);
+}
+
+/*
+ * The cards scale with CSS zoom. Layout inside is measured in unzoomed
+ * pixels, so zooming out also fits more columns on each row.
+ */
+.tasks-map-catch-up-content {
+  zoom: var(--tasks-map-catch-up-zoom, 1);
+}
+
+.tasks-map-catch-up-segments {
+  display: inline-flex;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-segment {
+  height: auto;
+  padding: 2px 10px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.tasks-map-catch-up
+  button.tasks-map-catch-up-segment
+  + .tasks-map-catch-up-segment {
+  border-left: 1px solid var(--background-modifier-border);
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-segment:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-segment.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+/*
+ * Cards are as wide as their columns, so the path stays left-aligned. The
+ * width is the columns, gaps, padding and border, plus 4px of slack: under
+ * zoom, sizes are rounded to device pixels and an exact fit can wrap.
+ */
+.tasks-map-catch-up-path {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tasks-map-catch-up.is-width-full .tasks-map-catch-up-path {
+  align-items: stretch;
+}
+
+.tasks-map-catch-up.is-width-full .tasks-map-catch-up-path .tasks-map-catch-up-card {
+  width: 100%;
+}
+
+/* A rail joins the cards from the project down to the focused task. */
+.tasks-map-catch-up-step {
+  position: relative;
+  max-width: 100%;
+  padding-left: 18px;
+  padding-bottom: 12px;
+  box-sizing: border-box;
+}
+
+.tasks-map-catch-up-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  border-left: 2px solid var(--background-modifier-border);
+}
+
+.tasks-map-catch-up-step:first-child::before {
+  top: 14px;
+}
+
+.tasks-map-catch-up-step:last-child::before {
+  bottom: auto;
+  height: 14px;
+}
+
+.tasks-map-catch-up-card {
+  width: calc(
+    min(var(--tasks-map-catch-up-cols, 1), var(--tasks-map-catch-up-fit, 1)) *
+      (var(--tasks-map-catch-up-col) + 10px) +
+      16px
+  );
+  max-width: 100%;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  box-sizing: border-box;
+}
+
+.tasks-map-catch-up-card.is-focused {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.tasks-map-catch-up-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.tasks-map-catch-up-card.is-collapsed .tasks-map-catch-up-card-head {
+  border-bottom: none;
+}
+
+.tasks-map-catch-up-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tasks-map-status-color, var(--text-faint));
+}
+
+.tasks-map-catch-up-role,
+.tasks-map-catch-up-label {
+  flex: none;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-title {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-title:hover {
+  color: var(--text-accent);
+  text-decoration: underline;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: auto;
+  padding: 2px 3px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: none;
+  box-shadow: none;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-icon:hover:not(:disabled) {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.tasks-map-catch-up-collapse svg {
+  transition: transform 120ms ease;
+}
+
+.tasks-map-catch-up-card.is-collapsed .tasks-map-catch-up-collapse svg {
+  transform: rotate(-90deg);
+}
+
+.tasks-map-catch-up-card-body {
+  padding: 10px;
+}
+
+/*
+ * Roadmap first, then log entries newest first. Each column keeps the
+ * chosen width; a column that doesn't fit moves to the next row.
+ */
+.tasks-map-catch-up-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.tasks-map-catch-up-col {
+  flex: 0 1 var(--tasks-map-catch-up-col);
+  width: var(--tasks-map-catch-up-col);
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  box-sizing: border-box;
+}
+
+.tasks-map-catch-up.is-width-full .tasks-map-catch-up-col {
+  flex-grow: 1;
+}
+
+.tasks-map-catch-up-col.is-roadmap {
+  background: var(--background-secondary);
+}
+
+.tasks-map-catch-up-col.is-empty {
+  border-style: dashed;
+  background: none;
+}
+
+.tasks-map-catch-up-col-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-height: 1.6em;
+  margin-bottom: 6px;
+}
+
+.tasks-map-catch-up-empty {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.tasks-map-catch-up-entry-date {
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks-map-catch-up-entry-age,
+.tasks-map-catch-up-position {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks-map-catch-up-entry-title {
+  color: var(--text-muted);
+}
+
+.tasks-map-catch-up-pane-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.tasks-map-catch-up-markdown {
+  font-size: var(--font-text-size);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.tasks-map-catch-up-markdown > :first-child {
+  margin-top: 0;
+}
+
+.tasks-map-catch-up-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.tasks-map-catch-up-markdown h1,
+.tasks-map-catch-up-markdown h2,
+.tasks-map-catch-up-markdown h3,
+.tasks-map-catch-up-markdown h4,
+.tasks-map-catch-up-markdown h5 {
+  margin: 0.9em 0 0.3em;
+  font-size: 1em;
+}
+
+.tasks-map-catch-up-also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 6px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-chip {
+  height: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  background: var(--background-secondary);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-chip:hover {
+  color: var(--text-normal);
+}
+
+.tasks-map-catch-up-subtasks {
+  margin-top: 8px;
+  padding-left: 18px;
+}
+
+.tasks-map-catch-up-subtasks > .tasks-map-catch-up-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* Subtask cards sit side by side and wrap like columns. */
+.tasks-map-catch-up-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tasks-map-catch-up.is-width-full
+  .tasks-map-catch-up-grid
+  > .tasks-map-catch-up-card {
+  flex: 1 1 var(--tasks-map-catch-up-col);
+}
+
+/* Subtasks show the start of each entry until expanded. */
+.tasks-map-catch-up-card.is-clamped .tasks-map-catch-up-col {
+  max-height: 14em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+
+.tasks-map-catch-up button.tasks-map-catch-up-more {
+  height: auto;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}

@@ -26,6 +26,12 @@ binary is \`Obsidian.com\` if \`obsidian\` is not on PATH. Add
   \`overdue\`, \`due-before=YYYY-MM-DD\`, \`projects\`, \`limit=\`, \`format=json\`.
 - \`${cmd("tree")}\` — text tree; \`all\` includes finished tasks, \`paths\`
   adds file paths.
+- \`${cmd("catchup")} task="<task>"\` — before answering "where was I",
+  "what's next" or "what did we decide": the \`## Roadmap\` and newest
+  \`## Log\` entry of every note from the project down to the task, then
+  each subtask's newest entry, verbatim. \`entries=3\` shows more entries
+  per note on the path, \`via="<parent>"\` follows another parent, \`open\`
+  also shows the user the same view in a tab.
 
 Any \`task=\` value may be a path, a wikilink or a title. If several tasks
 match equally well the command fails and lists the paths; retry with a path.

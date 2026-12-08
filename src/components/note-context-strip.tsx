@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   ChevronRight,
   Flag,
+  History,
   Link2,
   MoreHorizontal,
   Network,
@@ -49,6 +50,8 @@ export interface NoteContextActions {
   hover(_task: BaseTask, _event: React.MouseEvent, _el: HTMLElement): void;
   /** Open a map tab on the whole project, with the task highlighted. */
   openInMap(_task: BaseTask, _rootId: string | null): void;
+  /** Open the catch-up tab: roadmaps and log entries along the path. */
+  openCatchUp(_task: BaseTask): void;
   showMenu(_tasks: BaseTask[], _event: React.MouseEvent): void;
   /** Pick a status for the task from a menu. */
   showStatusMenu(_task: BaseTask, _event: React.MouseEvent): void;
@@ -707,6 +710,10 @@ export default function NoteContextStrip({
     () => actions.openInMap(task, rootId),
     [actions, task, rootId]
   );
+  const handleOpenCatchUp = useCallback(
+    () => actions.openCatchUp(task),
+    [actions, task]
+  );
   const showSiblingMenu = useCallback(
     (event: React.MouseEvent) => actions.showMenu(siblings, event),
     [actions, siblings]
@@ -787,6 +794,13 @@ export default function NoteContextStrip({
         aria-label={t("note_context.edit_task")}
       >
         <MoreHorizontal size={13} />
+      </button>
+      <button
+        className="tasks-map-note-context-action"
+        onClick={handleOpenCatchUp}
+        aria-label={t("note_context.open_catch_up")}
+      >
+        <History size={13} />
       </button>
       <button
         className="tasks-map-note-context-action"

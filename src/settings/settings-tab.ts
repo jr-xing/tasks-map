@@ -8,6 +8,8 @@ import { cloneDefaultStatuses } from "../lib/status-config";
 import { moveKanbanColumn, resolveKanbanColumnOrder } from "../lib/kanban";
 import { parseTaskGroupOrder } from "../lib/task-groups";
 import {
+  CATCH_UP_WIDTHS,
+  CatchUpWidth,
   DEFAULT_VISIBLE_ATTACHMENT_KINDS,
   LayoutMode,
   NodeDensity,
@@ -743,6 +745,21 @@ export class TasksMapSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           })
       );
+
+    new Setting(containerEl)
+      .setName(t("settings.catch_up_width"))
+      .setDesc(t("settings.catch_up_width_desc"))
+      .addDropdown((dropdown) => {
+        for (const width of CATCH_UP_WIDTHS) {
+          dropdown.addOption(width, t(`catch_up.width_${width}`));
+        }
+        dropdown
+          .setValue(this.plugin.settings.catchUpWidth)
+          .onChange(async (value) => {
+            this.plugin.settings.catchUpWidth = value as CatchUpWidth;
+            await this.plugin.saveSettings();
+          });
+      });
 
     new Setting(containerEl)
       .setHeading()

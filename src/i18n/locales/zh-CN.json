@@ -11,7 +11,8 @@
     "insert_filter_as_code_block": "将当前筛选器插入为嵌入式任务地图",
     "check_note_map_visibility": "检查笔记为何显示或未显示在地图中",
     "toggle_tree_layout": "切换当前地图的布局（图形、树形、分支）",
-    "toggle_layout_direction": "切换当前地图的布局方向"
+    "toggle_layout_direction": "切换当前地图的布局方向",
+    "open_catch_up": "打开当前笔记的进展回顾"
   },
   "ribbon": {
     "open_tasks_map": "打开任务地图视图"
@@ -212,7 +213,9 @@
     "note_context_style_desc": "在笔记属性和正文之间显示其所属项目、父任务、同级任务和子任务。非任务笔记显示链接到它的任务",
     "note_context_style_off": "关闭",
     "note_context_style_map": "迷你地图",
-    "note_context_style_breadcrumb": "面包屑"
+    "note_context_style_breadcrumb": "面包屑",
+    "catch_up_width": "进展回顾列宽",
+    "catch_up_width_desc": "进展回顾标签页中路线图和日志列的宽度。全宽会填满标签页；其他选项保持易读的行长，放不下的列会移到下一行"
   },
   "filters": {
     "status": "状态",
@@ -450,7 +453,8 @@
     "priority": "优先级：{{priority}}",
     "open_note": "打开笔记（Ctrl 点击或中键点击新建标签页）",
     "focus_project": "显示整个项目",
-    "focus_subtree": "仅显示此任务及其子任务"
+    "focus_subtree": "仅显示此任务及其子任务",
+    "catch_up": "进展回顾：路径上的路线图和最新日志"
   },
   "quick_update": {
     "label": "快速更新",
@@ -602,6 +606,56 @@
     "add": "添加",
     "clear_contexts": "清除情境",
     "dot_status": "状态：{{status}}（点击修改）",
-    "context": "情境：{{value}}"
+    "context": "情境：{{value}}",
+    "open_catch_up": "进展回顾：从项目到此任务的路线图和最新日志"
+  },
+  "catch_up": {
+    "view_name": "进展回顾",
+    "tab_title": "进展回顾：{{title}}",
+    "no_task": "打开一个任务笔记并运行“打开当前笔记的进展回顾”，或使用任务上的回顾按钮。",
+    "task_missing": "此任务已不在库中。",
+    "not_a_task": "此笔记不是任务，也没有任务链接到它。",
+    "role_project": "项目",
+    "role_parent": "上级",
+    "role_focused": "当前任务",
+    "role_subtask": "子任务",
+    "roadmap": "路线图",
+    "no_log": "没有日志条目",
+    "empty_entry": "（空条目）",
+    "undated": "无日期",
+    "earlier": "更早的条目",
+    "later": "更晚的条目",
+    "position": "{{index}} / {{count}}",
+    "open_earlier_beside": "在旁边打开更早的条目",
+    "close_pane": "关闭此条目",
+    "open_entry": "在此条目处打开笔记",
+    "open_note": "打开笔记",
+    "focus_here": "回顾此笔记",
+    "collapse": "折叠",
+    "expand": "展开",
+    "also_under": "也属于：",
+    "follow_parent": "显示经过此上级的路径",
+    "subtasks_one": "{{count}} 个子任务",
+    "subtasks_other": "{{count}} 个子任务",
+    "show_all": "全部显示",
+    "show_less": "收起",
+    "age_today": "今天",
+    "age_yesterday": "昨天",
+    "age_days_one": "{{count}} 天前",
+    "age_days_other": "{{count}} 天前",
+    "age_weeks_one": "{{count}} 周前",
+    "age_weeks_other": "{{count}} 周前",
+    "age_months_one": "{{count}} 个月前",
+    "age_months_other": "{{count}} 个月前",
+    "width": "宽度",
+    "width_narrow": "窄",
+    "width_normal": "标准",
+    "width_wide": "宽",
+    "width_full": "全宽",
+    "no_roadmap": "没有路线图",
+    "log": "日志",
+    "zoom": "缩放",
+    "zoom_hint": "在卡片上按住 Ctrl 滚动（或双指缩放）进行缩放",
+    "zoom_reset": "重置为 100%"
   }
 }

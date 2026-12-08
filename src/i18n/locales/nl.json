@@ -11,7 +11,8 @@
     "organize_task_notes": "Organize task notes",
     "check_note_map_visibility": "Controleren waarom notitie wel/niet op de kaart staat",
     "toggle_tree_layout": "Indeling in huidige kaart wisselen (grafiek, boom, takken)",
-    "toggle_layout_direction": "Indelingsrichting in huidige kaart wisselen"
+    "toggle_layout_direction": "Indelingsrichting in huidige kaart wisselen",
+    "open_catch_up": "Bijpraten voor de huidige notitie openen"
   },
   "ribbon": {
     "open_tasks_map": "Taken kaartweergave openen"
@@ -212,7 +213,9 @@
     "note_context_style_desc": "Toont het project, de bovenliggende taak, de zustertaken en de subtaken van een notitie tussen de eigenschappen en de tekst. Notities die geen taak zijn tonen de taak die ernaar linkt",
     "note_context_style_off": "Uit",
     "note_context_style_map": "Minikaart",
-    "note_context_style_breadcrumb": "Kruimelpad"
+    "note_context_style_breadcrumb": "Kruimelpad",
+    "catch_up_width": "Kolombreedte bij bijpraten",
+    "catch_up_width_desc": "Breedte van de roadmap- en logkolommen in het bijpraattabblad. Volledig vult het tabblad; de andere houden regels leesbaar kort, en kolommen die niet passen gaan naar de volgende rij"
   },
   "filters": {
     "status": "Status",
@@ -450,7 +453,8 @@
     "open_note": "Notitie openen (Ctrl-klik of middelklik voor nieuw tabblad)",
     "priority": "Prioriteit: {{priority}}",
     "focus_project": "Hele project tonen",
-    "focus_subtree": "Deze taak en subtaken tonen"
+    "focus_subtree": "Deze taak en subtaken tonen",
+    "catch_up": "Bijpraten: roadmaps en laatste logregels langs het pad"
   },
   "quick_update": {
     "label": "Snelle update",
@@ -603,6 +607,56 @@
     "add": "Toevoegen",
     "clear_contexts": "Contexten wissen",
     "dot_status": "Status: {{status}} (klik om te wijzigen)",
-    "context": "Context: {{value}}"
+    "context": "Context: {{value}}",
+    "open_catch_up": "Bijpraten: roadmaps en laatste logregels van het project tot deze taak"
+  },
+  "catch_up": {
+    "view_name": "Bijpraten",
+    "tab_title": "Bijpraten: {{title}}",
+    "no_task": "Open een taaknotitie en kies “Bijpraten voor de huidige notitie openen”, of gebruik de bijpraatknop op een taak.",
+    "task_missing": "Deze taak staat niet meer in de kluis.",
+    "not_a_task": "Deze notitie is geen taak en geen taak linkt ernaar.",
+    "role_project": "Project",
+    "role_parent": "Bovenliggend",
+    "role_focused": "Deze taak",
+    "role_subtask": "Subtaak",
+    "roadmap": "Roadmap",
+    "no_log": "Geen logregels",
+    "empty_entry": "(lege regel)",
+    "undated": "Zonder datum",
+    "earlier": "Eerdere regel",
+    "later": "Latere regel",
+    "position": "{{index}} / {{count}}",
+    "open_earlier_beside": "Open de eerdere regel hiernaast",
+    "close_pane": "Deze regel sluiten",
+    "open_entry": "Open de notitie bij deze regel",
+    "open_note": "Open de notitie",
+    "focus_here": "Bijpraten over deze notitie",
+    "collapse": "Inklappen",
+    "expand": "Uitklappen",
+    "also_under": "Ook onder:",
+    "follow_parent": "Toon het pad via dit bovenliggende item",
+    "subtasks_one": "{{count}} subtaak",
+    "subtasks_other": "{{count}} subtaken",
+    "show_all": "Alles tonen",
+    "show_less": "Minder tonen",
+    "age_today": "vandaag",
+    "age_yesterday": "gisteren",
+    "age_days_one": "{{count}} dag geleden",
+    "age_days_other": "{{count}} dagen geleden",
+    "age_weeks_one": "{{count}} week geleden",
+    "age_weeks_other": "{{count}} weken geleden",
+    "age_months_one": "{{count}} maand geleden",
+    "age_months_other": "{{count}} maanden geleden",
+    "width": "Breedte",
+    "width_narrow": "Smal",
+    "width_normal": "Normaal",
+    "width_wide": "Breed",
+    "width_full": "Volledig",
+    "no_roadmap": "Geen roadmap",
+    "log": "Log",
+    "zoom": "Zoom",
+    "zoom_hint": "Ctrl+scrollen (of knijpen) boven de kaarten om te zoomen",
+    "zoom_reset": "Terug naar 100%"
   }
 }

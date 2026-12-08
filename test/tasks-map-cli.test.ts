@@ -59,6 +59,7 @@ function setup(dependencyProperty = "projects") {
     ],
     today: () => "2026-02-01",
     linkTarget: (path: string) => basename(path),
+    readNote: jest.fn(async (path: string) => notes.get(path) ?? ""),
     processNote: jest.fn(async (path: string, transform) => {
       notes.set(path, transform(notes.get(path) ?? ""));
     }),
@@ -70,6 +71,7 @@ function setup(dependencyProperty = "projects") {
     setStatus: jest.fn(async () => {}),
     setPriority: jest.fn(async () => {}),
     createTask: jest.fn(async () => "tasks/2026-02-01-TASK New.md"),
+    openCatchUp: jest.fn(async () => {}),
     focus: jest.fn(async () => {}),
   } satisfies TasksMapCliDeps;
   const commands = createTasksMapCliCommands(deps, "tasks-map-jrxing");
@@ -96,6 +98,7 @@ describe("tasks map CLI", () => {
       "update",
       "log",
       "link",
+      "catchup",
       "focus",
     ]);
   });
@@ -232,5 +235,70 @@ describe("tasks map CLI", () => {
       newTab: true,
       layout: { layoutMode: "tree", layoutDirection: "Vertical" },
     });
+  });
+
+  it("prints roadmaps and the newest log entries from the project down", async () => {
+    const { run, deps, notes, project, child } = setup();
+    notes.set(
+      project.id,
+      [
+        "## Roadmap",
+        "",
+        "1. Ship",
+        "",
+        "## Log",
+        "",
+        "### [[2026-01-20]] — Decided",
+        "Why we chose it.",
+      ].join("\n")
+    );
+    notes.set(
+      child.id,
+      [
+        "## Log",
+        "",
+        "### 2026-01-02 — Created",
+        "First.",
+        "",
+        "### 2026-01-05 — Progress",
+        "Second.",
+      ].join("\n")
+    );
+    const text = await run("catchup", { task: "Child" });
+    expect(text).toContain("=== Project: Alpha (projects/P Alpha.md)");
+    expect(text).toContain("## Roadmap\n1. Ship");
+    expect(text).toContain("### 2026-01-20 — Decided\nWhy we chose it.");
+    expect(text).toContain("=== Focused: Child");
+    expect(text).toContain("### 2026-01-05 — Progress");
+    expect(text).not.toContain("First.");
+    expect(deps.openCatchUp).not.toHaveBeenCalled();
+  });
+
+  it("shows more entries per note and opens the tab on request", async () => {
+    const { run, deps, notes, child } = setup();
+    notes.set(
+      child.id,
+      [
+        "## Log",
+        "### 2026-01-05 — Progress",
+        "Second.",
+        "### 2026-01-02 — Created",
+        "First.",
+      ].join("\n")
+    );
+    const text = await run("catchup", {
+      task: "Child",
+      entries: "2",
+      open: "true",
+    });
+    expect(text).toContain("First.");
+    expect(deps.openCatchUp).toHaveBeenCalledWith(child.id);
+  });
+
+  it("rejects a bad entries count", async () => {
+    const { run } = setup();
+    expect(await run("catchup", { task: "Child", entries: "0" })).toMatch(
+      /^Error: entries/
+    );
   });
 });

@@ -13,6 +13,7 @@ import { createRoot } from "react-dom/client";
 
 import TaskMapGraphItemView, { VIEW_TYPE } from "./views/TaskMapGraphItemView";
 import { NoteContextInjector } from "./views/note-context-injector";
+import CatchUpView, { CATCH_UP_VIEW_TYPE } from "./views/CatchUpView";
 import TaskMapGraphEmbedView, {
   TaskMapEmbedError,
   filterStateFromSource,
@@ -166,6 +167,11 @@ export default class TasksMapPlugin extends Plugin {
       (leaf: WorkspaceLeaf) => new TaskMapGraphItemView(leaf, this)
     );
 
+    this.registerView(
+      CATCH_UP_VIEW_TYPE,
+      (leaf: WorkspaceLeaf) => new CatchUpView(leaf, this)
+    );
+
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", (leaf) => {
         if (leaf?.view instanceof TaskMapGraphItemView)
@@ -202,6 +208,14 @@ export default class TasksMapPlugin extends Plugin {
       name: t("commands.focus_project_or_task_new_tab"),
       callback: () => {
         void this.openFocusPicker(false, undefined, true);
+      },
+    });
+
+    this.addCommand({
+      id: "open-catch-up",
+      name: t("commands.open_catch_up"),
+      callback: () => {
+        this.openCatchUpForActiveNote();
       },
     });
 
@@ -673,6 +687,39 @@ export default class TasksMapPlugin extends Plugin {
     );
   }
 
+  /**
+   * Open the catch-up tab on a task: its project and parents with their
+   * roadmaps and log entries, then its subtasks. Reuses an open catch-up
+   * tab unless `newTab`.
+   */
+  async openCatchUp(
+    taskId: string,
+    { newTab = false }: { newTab?: boolean } = {}
+  ): Promise<void> {
+    const { workspace } = this.app;
+    const existing = newTab
+      ? undefined
+      : workspace.getLeavesOfType(CATCH_UP_VIEW_TYPE)[0];
+    const leaf = existing ?? workspace.getLeaf("tab");
+    await leaf.setViewState({
+      type: CATCH_UP_VIEW_TYPE,
+      active: true,
+      state: { taskId, viaParentId: null },
+    });
+    void workspace.revealLeaf(leaf);
+  }
+
+  /** Catch up on the active note's task, or the task a chat note hangs off. */
+  private openCatchUpForActiveNote(): void {
+    const file = this.app.workspace.getActiveFile();
+    const taskId = file ? this.noteContext?.findAnchor(file.path) : null;
+    if (taskId) {
+      void this.openCatchUp(taskId);
+      return;
+    }
+    new Notice(t("catch_up.not_a_task"));
+  }
+
   private async showFullProject(): Promise<void> {
     const active = this.app.workspace.getMostRecentLeaf();
     if (active?.view instanceof TaskMapGraphItemView) {
@@ -738,6 +785,7 @@ export default class TasksMapPlugin extends Plugin {
         if (!file) return path.replace(/\.md$/i, "");
         return this.app.metadataCache.fileToLinktext(file, "", true);
       },
+      readNote: (path) => vault.cachedRead(fileOrThrow(path)),
       processNote: async (path, transform) => {
         await vault.process(fileOrThrow(path), transform);
       },
@@ -752,6 +800,7 @@ export default class TasksMapPlugin extends Plugin {
       setPriority: (task, priority) => task.updatePriority(priority, this.app),
       createTask: async (data) =>
         (await createTaskNotesTask(this.app, data))?.path ?? null,
+      openCatchUp: (taskId) => this.openCatchUp(taskId),
       focus: async (taskId, { overview, newTab, layout }) => {
         const leaf = await this.activateViewInMainArea(
           {

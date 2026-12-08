@@ -2079,8 +2079,9 @@ export default function TaskMapGraphView({
         focusActionsRef.current.beginProjectOverview(taskId),
       showSubtree: (taskId: string) =>
         focusActionsRef.current.beginSubtreeFocus(taskId),
+      showCatchUp: (taskId: string) => void plugin.openCatchUp(taskId),
     }),
-    []
+    [plugin]
   );
 
   useEffect(() => {

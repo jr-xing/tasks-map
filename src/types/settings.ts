@@ -27,6 +27,14 @@ export type LayoutMode = "graph" | "tree" | "branches";
  * one line whose separators open sibling and subtask menus.
  */
 export type NoteContextStyle = "off" | "map" | "breadcrumb";
+/** Column width in the catch-up tab; `full` stretches columns to fill. */
+export type CatchUpWidth = "narrow" | "normal" | "wide" | "full";
+export const CATCH_UP_WIDTHS: CatchUpWidth[] = [
+  "narrow",
+  "normal",
+  "wide",
+  "full",
+];
 export type LayoutDirectionSetting = "Horizontal" | "Vertical";
 /**
  * How task group zones sit on the map: "rows" stacks them as bands of equal
@@ -127,6 +135,10 @@ export interface TasksMapSettings {
   animateFolding: boolean;
   // Task context strip shown between a note's properties and its body.
   noteContextStyle: NoteContextStyle;
+  // Width of the roadmap and log columns in the catch-up tab.
+  catchUpWidth: CatchUpWidth;
+  // Zoom of the catch-up tab's cards (1 = 100%); Ctrl+scroll or the slider.
+  catchUpZoom: number;
   // Draw each task group as a labelled zone when a map shows two or more.
   showTaskGroups: boolean;
   taskGroupArrangement: TaskGroupArrangement;
@@ -233,6 +245,8 @@ export const DEFAULT_SETTINGS: TasksMapSettings = {
   foldToBranches: true,
   animateFolding: true,
   noteContextStyle: "map",
+  catchUpWidth: "normal",
+  catchUpZoom: 1,
   showTaskGroups: true,
   taskGroupArrangement: "rows",
   taskGroupOrder: [],

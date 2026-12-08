@@ -24,6 +24,13 @@ import {
   unescapeCliText,
 } from "./cli-core";
 import { buildAgentGuide } from "./agent-guide";
+import {
+  buildCatchUpChain,
+  NoteSections,
+  parseNoteSections,
+  renderCatchUpText,
+  sortByLatestEntry,
+} from "src/lib/catch-up";
 
 /** Everything the CLI needs from Obsidian, injected so it can be tested. */
 export interface TasksMapCliDeps {
@@ -37,6 +44,8 @@ export interface TasksMapCliDeps {
   today(): string;
   /** Shortest unambiguous wikilink target for a vault path. */
   linkTarget(_path: string): string;
+  /** The note's current text. */
+  readNote(_path: string): Promise<string>;
   processNote(
     _path: string,
     _transform: (_content: string) => string
@@ -49,6 +58,8 @@ export interface TasksMapCliDeps {
   setPriority(_task: BaseTask, _priority: string): Promise<void>;
   /** Create through TaskNotes; null when TaskNotes is unavailable or fails. */
   createTask(_data: TaskNotesTaskCreationData): Promise<string | null>;
+  /** Open the catch-up tab on a task. */
+  openCatchUp(_taskId: string): Promise<void>;
   focus(
     _taskId: string,
     _options: {
@@ -594,6 +605,68 @@ export function createTasksMapCliCommands(
         return remove
           ? `Removed ${target} from ${property} of ${child.link}`
           : `Added ${target} to ${property} of ${child.link}`;
+      },
+    },
+    {
+      action: "catchup",
+      description:
+        "Roadmaps and latest log entries from the project down to a task, then its subtasks",
+      flags: {
+        task: {
+          value: "<task>",
+          description: "Path, wikilink or title",
+          required: true,
+        },
+        entries: {
+          value: "<n>",
+          description: "Log entries per note on the path (default: 1)",
+        },
+        via: {
+          value: "<parent>",
+          description: "Follow this parent instead of the first one",
+        },
+        open: { description: "Also open the catch-up tab for the user" },
+      },
+      run: async (params) => {
+        const tasks = await deps.loadTasks();
+        const task = resolveTask(tasks, requireParam(params, "task"));
+        const viaRef = param(params, "via");
+        const viaId = viaRef ? resolveTask(tasks, viaRef).id : null;
+        const entriesArg = param(params, "entries");
+        const entries = entriesArg ? Number(entriesArg) : 1;
+        if (!Number.isInteger(entries) || entries <= 0) {
+          throw new CliError(
+            `entries must be a positive whole number, got "${entriesArg}".`
+          );
+        }
+        const chain = buildCatchUpChain(
+          task.id,
+          tasks,
+          deps.statuses(),
+          viaId
+        )!;
+        const sections = new Map<string, NoteSections>();
+        for (const note of [...chain.path, ...chain.children]) {
+          const path = note.link || note.id;
+          let text = "";
+          try {
+            text = await deps.readNote(path);
+          } catch {
+            // A note that cannot be read shows as having no entries.
+          }
+          sections.set(note.id, parseNoteSections(text));
+        }
+        const sectionsOf = (note: BaseTask) =>
+          sections.get(note.id) ?? { roadmap: null, log: [] };
+        const ordered = {
+          ...chain,
+          children: sortByLatestEntry(
+            chain.children,
+            (note) => sectionsOf(note).log[0]?.date ?? null
+          ),
+        };
+        if (flag(params, "open")) await deps.openCatchUp(task.id);
+        return renderCatchUpText(ordered, sectionsOf, taskTitle, { entries });
       },
     },
     {

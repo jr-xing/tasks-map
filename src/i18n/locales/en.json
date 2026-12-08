@@ -11,7 +11,8 @@
     "organize_task_notes": "Organize task notes",
     "check_note_map_visibility": "Check why note is (not) shown in map",
     "toggle_tree_layout": "Switch layout in current map (graph, tree, branches)",
-    "toggle_layout_direction": "Toggle layout direction in current map"
+    "toggle_layout_direction": "Toggle layout direction in current map",
+    "open_catch_up": "Open catch-up for the current note"
   },
   "ribbon": {
     "open_tasks_map": "Open tasks map view"
@@ -212,7 +213,9 @@
     "note_context_style_desc": "Shows the note's project, parent, sibling tasks and subtasks between its properties and its body. Notes that are not tasks show the task that links to them",
     "note_context_style_off": "Off",
     "note_context_style_map": "Mini map",
-    "note_context_style_breadcrumb": "Breadcrumb"
+    "note_context_style_breadcrumb": "Breadcrumb",
+    "catch_up_width": "Catch-up column width",
+    "catch_up_width_desc": "Width of the roadmap and log columns in the catch-up tab. Full stretches them to fill the tab; the others keep lines short enough to read, and columns that don't fit move to the next row"
   },
   "filters": {
     "status": "Status",
@@ -450,7 +453,8 @@
     "open_note": "Open note (Ctrl-click or middle-click for new tab)",
     "priority": "Priority: {{priority}}",
     "focus_project": "Show whole project",
-    "focus_subtree": "Show this task and its subtasks"
+    "focus_subtree": "Show this task and its subtasks",
+    "catch_up": "Catch up: roadmaps and latest log entries along the path"
   },
   "quick_update": {
     "label": "Quick update",
@@ -603,6 +607,56 @@
     "add": "Add",
     "clear_contexts": "Clear contexts",
     "dot_status": "Status: {{status}} (click to change)",
-    "context": "Context: {{value}}"
+    "context": "Context: {{value}}",
+    "open_catch_up": "Catch up: roadmaps and latest log entries from the project down to this task"
+  },
+  "catch_up": {
+    "view_name": "Catch-up",
+    "tab_title": "Catch-up: {{title}}",
+    "no_task": "Open a task note and run “Open catch-up for the current note”, or use the catch-up button on a task.",
+    "task_missing": "This task is no longer in the vault.",
+    "not_a_task": "This note is not a task, and no task links to it.",
+    "role_project": "Project",
+    "role_parent": "Parent",
+    "role_focused": "This task",
+    "role_subtask": "Subtask",
+    "roadmap": "Roadmap",
+    "no_log": "No log entries",
+    "empty_entry": "(empty entry)",
+    "undated": "Undated",
+    "earlier": "Earlier entry",
+    "later": "Later entry",
+    "position": "{{index}} / {{count}}",
+    "open_earlier_beside": "Open the earlier entry beside this one",
+    "close_pane": "Close this entry",
+    "open_entry": "Open the note at this entry",
+    "open_note": "Open the note",
+    "focus_here": "Catch up on this note",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "also_under": "Also under:",
+    "follow_parent": "Show the path through this parent",
+    "subtasks_one": "{{count}} subtask",
+    "subtasks_other": "{{count}} subtasks",
+    "show_all": "Show all",
+    "show_less": "Show less",
+    "age_today": "today",
+    "age_yesterday": "yesterday",
+    "age_days_one": "{{count}} day ago",
+    "age_days_other": "{{count}} days ago",
+    "age_weeks_one": "{{count}} week ago",
+    "age_weeks_other": "{{count}} weeks ago",
+    "age_months_one": "{{count}} month ago",
+    "age_months_other": "{{count}} months ago",
+    "width": "Width",
+    "width_narrow": "Narrow",
+    "width_normal": "Normal",
+    "width_wide": "Wide",
+    "width_full": "Full",
+    "no_roadmap": "No roadmap",
+    "log": "Log",
+    "zoom": "Zoom",
+    "zoom_hint": "Ctrl+scroll (or pinch) over the cards to zoom",
+    "zoom_reset": "Reset to 100%"
   }
 }

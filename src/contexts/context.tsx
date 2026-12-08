@@ -20,6 +20,8 @@ interface TaskFocusActionsValue {
   showProject: (_taskId: string) => void;
   /** Show only the task and its subtasks. */
   showSubtree: (_taskId: string) => void;
+  /** Open the catch-up tab: roadmaps and log entries along the path. */
+  showCatchUp: (_taskId: string) => void;
 }
 
 /** Card focus buttons; absent outside the map, which hides them. */

@@ -240,6 +240,17 @@ export class NoteContextInjector {
     };
   }
 
+  /**
+   * The task a note belongs to, as its strip shows it: the note itself
+   * when it is a task, else the task picked among those linking to it.
+   */
+  findAnchor(notePath: string): string | null {
+    const anchors = this.getAnchors(notePath, this.getTasks());
+    if (anchors.length === 0) return null;
+    const index = (this.anchorChoice.get(notePath) ?? 0) % anchors.length;
+    return anchors[index];
+  }
+
   private getTasks(): BaseTask[] {
     this.tasks ??= getNoteTasks(
       this.plugin.app,
@@ -307,6 +318,7 @@ export class NoteContextInjector {
         });
       },
       openInMap: (task, rootId) => this.plugin.focusTaskInMap(task.id, rootId),
+      openCatchUp: (task) => void this.plugin.openCatchUp(task.id),
       renderProjectMap: (rootId, taskId, height) => (
         <TaskMapGraphEmbedView
           plugin={this.plugin}
